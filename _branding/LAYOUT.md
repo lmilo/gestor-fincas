@@ -106,9 +106,17 @@ Un solo punto de quiebre real: **768 px**.
 Por debajo:
 - La navegación superior colapsa a un menú
 - Las pestañas del paseo hacen scroll horizontal
-- Las tablas **no se convierten en tarjetas**: hacen scroll horizontal dentro de
-  su contenedor, con la primera columna fija. Convertir una comparativa de
-  precios en tarjetas destruye justamente lo que se venía a hacer — comparar
+- Las **comparativas** no se convierten en tarjetas: hacen scroll horizontal
+  dentro de su contenedor. Convertir una comparativa de precios en tarjetas
+  destruye justamente lo que se venía a hacer — comparar
+- Las **listas de personas sí se apilan**. Huéspedes no es una comparativa: uno
+  consulta a alguien, no cruza cinco columnas entre filas. Cada persona pasa a
+  ser una tarjeta con su nombre, teléfono e insignias, y los controles crecen a
+  ancho completo porque son objetivos de pulgar. El encabezado de columnas se
+  esconde y las etiquetas viajan dentro de cada tarjeta ("Pagó" al lado del
+  checkbox)
+- Los teléfonos son enlaces `tel:` y hay atajo a WhatsApp: en un celular, un
+  número que hay que transcribir a mano es un número inútil
 
 El registro público (`/p/[token]`) se diseña **primero para móvil**: casi todo
 el mundo lo va a abrir desde un link de WhatsApp en el teléfono.

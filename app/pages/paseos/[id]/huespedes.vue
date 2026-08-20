@@ -9,7 +9,12 @@ const { destellar, clase: claseDestello } = useDestello()
 
 // Quien está confirmando gente quiere ver los que se acaban de anotar por el
 // link, sin recargar a mano.
-useRefrescoVivo([refresh, () => refrescarPaseo(paseoId.value)], { segundos: 15 })
+useRefrescoVivo([refresh, () => refrescarPaseo(paseoId.value)], {
+  segundos: 15,
+  // Con una ficha abierta el refresco esperaría: recargar debajo de quien está
+  // leyendo o corrigiendo datos es peor que mostrarlos con 15 segundos de atraso
+  pausado: () => detalle.value !== null
+})
 
 const agregando = ref(false)
 const guardando = ref(false)
@@ -26,6 +31,41 @@ const nuevo = reactive({
   restriccion: 'ninguna' as keyof typeof RESTRICCION,
   restriccionDetalle: '',
   llegaPorSuCuenta: false
+})
+
+/**
+ * Lo que hay que tener presente al comprar, junto y de un golpe.
+ *
+ * Nadie va a abrir quince fichas para saber si alguien es alérgico a algo. Al
+ * salir al mercado uno quiere leer una sola línea: "un vegano, una alérgica al
+ * maní, dos que no toman".
+ */
+const aTenerEnCuenta = computed(() => {
+  const vivos = confirmados.value
+  const alergias = vivos
+    .filter((h) => h.restriccion === 'alergia')
+    .map((h) => ({ nombre: h.nombreCompleto, a: h.restriccionDetalle }))
+  return {
+    alergias,
+    // Una alergia sin decir a qué es justo la que hay que ir a preguntar
+    alergiasSinDetalle: alergias.filter((a) => !a.a).length,
+    vegetarianos: vivos.filter((h) => h.restriccion === 'vegetariano').map((h) => h.nombreCompleto),
+    veganos: vivos.filter((h) => h.restriccion === 'vegano').map((h) => h.nombreCompleto),
+    noToman: vivos.filter((h) => !h.tomaLicor).map((h) => h.nombreCompleto),
+    porSuCuenta: vivos.filter((h) => h.llegaPorSuCuenta).map((h) => h.nombreCompleto),
+    sinEmergencia: vivos.filter((h) => !h.contactoEmergenciaTelefono).length
+  }
+})
+
+const hayAlgoQueTenerEnCuenta = computed(() => {
+  const c = aTenerEnCuenta.value
+  return (
+    c.alergias.length > 0 ||
+    c.vegetarianos.length > 0 ||
+    c.veganos.length > 0 ||
+    c.noToman.length > 0 ||
+    c.porSuCuenta.length > 0
+  )
 })
 
 const pendientes = computed(() => gente.value?.filter((h) => h.estado === 'pendiente') ?? [])
@@ -85,16 +125,18 @@ async function quitar(id: number) {
 <template>
   <div class="flex flex-col gap-6">
     <UiTarjeta titulo="Link para compartir">
-      <div class="flex flex-wrap items-center gap-3">
-        <code class="flex-1 truncate rounded-[--radius-sm] bg-sunken px-3 py-2 font-mono text-xs">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <code class="min-w-0 truncate rounded-[--radius-sm] bg-sunken px-3 py-2 font-mono text-xs sm:flex-1">
           <ClientOnly>{{ enlacePublico }}<template #fallback>…</template></ClientOnly>
         </code>
-        <UiBoton variante="secundario" @click="copiarEnlace">
-          {{ copiado ? 'Copiado' : 'Copiar' }}
-        </UiBoton>
-        <UiBoton @click="agregando = !agregando">
-          {{ agregando ? 'Cancelar' : 'Agregar a mano' }}
-        </UiBoton>
+        <div class="flex gap-2">
+          <UiBoton variante="secundario" class="flex-1 sm:flex-none" @click="copiarEnlace">
+            {{ copiado ? 'Copiado' : 'Copiar' }}
+          </UiBoton>
+          <UiBoton class="flex-1 sm:flex-none" @click="agregando = !agregando">
+            {{ agregando ? 'Cancelar' : 'Agregar a mano' }}
+          </UiBoton>
+        </div>
       </div>
       <p class="mt-2 text-xs text-ink-subtle">
         Quien entre por este link queda pendiente hasta que alguien lo confirme aquí. Los
@@ -153,22 +195,70 @@ async function quitar(id: number) {
         <UiInsignia tono="atencion">{{ pendientes.length }}</UiInsignia>
       </template>
       <ul class="divide-y divide-[--line]">
-        <li v-for="h in pendientes" :key="h.id" class="flex flex-wrap items-center gap-3 px-5 py-3">
-          <div class="flex-1">
+        <li v-for="h in pendientes" :key="h.id" class="px-4 py-3 sm:flex sm:items-center sm:gap-3 sm:px-5">
+          <div class="sm:flex-1">
             <p class="font-medium">{{ h.nombreCompleto }}</p>
             <p class="text-xs text-ink-muted">
-              {{ h.telefono }}
-              <template v-if="h.restriccion !== 'ninguna'"> · {{ RESTRICCION[h.restriccion] }}</template>
+              <a :href="`tel:${h.telefono}`" class="hover:underline">{{ h.telefono }}</a>
+              <template v-if="h.restriccion !== 'ninguna'">
+                · <span class="text-warning-subtle-fg">
+                  {{ RESTRICCION[h.restriccion] }}<template v-if="h.restriccion === 'alergia' && h.restriccionDetalle">: {{ h.restriccionDetalle }}</template>
+                </span>
+              </template>
               <template v-if="!h.tomaLicor"> · no toma</template>
-              <span class="text-ink-subtle"> · se anotó {{ haceCuanto(h.createdAt) }}</span>
             </p>
+            <p class="text-2xs text-ink-subtle">se anotó {{ haceCuanto(h.createdAt) }}</p>
           </div>
-          <UiBoton tamano="sm" @click="actualizar(h.id, { estado: 'confirmado' })">Confirmar</UiBoton>
-          <UiBoton variante="peligro" tamano="sm" @click="actualizar(h.id, { estado: 'rechazado' })">
-            Rechazar
-          </UiBoton>
+          <!-- En móvil los botones ocupan el ancho: son objetivos de pulgar,
+               no de puntero -->
+          <div class="mt-3 flex gap-2 sm:mt-0 sm:shrink-0">
+            <UiBoton class="flex-1 sm:flex-none" @click="actualizar(h.id, { estado: 'confirmado' })">
+              Confirmar
+            </UiBoton>
+            <UiBoton
+              variante="peligro"
+              class="flex-1 sm:flex-none"
+              @click="actualizar(h.id, { estado: 'rechazado' })"
+            >
+              Rechazar
+            </UiBoton>
+          </div>
         </li>
       </ul>
+    </UiTarjeta>
+
+    <!-- Lo que hay que tener presente al comprar, junto y de un golpe. Nadie va
+         a abrir quince fichas para saber si alguien es alérgico a algo. -->
+    <UiTarjeta v-if="hayAlgoQueTenerEnCuenta" titulo="Para tener en cuenta">
+      <ul class="flex flex-col gap-2 text-sm">
+        <li v-for="(a, k) in aTenerEnCuenta.alergias" :key="`al-${k}`" class="flex flex-wrap gap-x-2">
+          <span class="font-medium text-warning-subtle-fg">Alergia</span>
+          <span>{{ a.nombre }}</span>
+          <strong v-if="a.a" class="text-warning-subtle-fg">{{ a.a }}</strong>
+          <span v-else class="text-warning-subtle-fg">— no dijo a qué, hay que preguntarle</span>
+        </li>
+        <li v-if="aTenerEnCuenta.veganos.length" class="flex flex-wrap gap-x-2">
+          <span class="font-medium">Vegano</span>
+          <span class="text-ink-muted">{{ aTenerEnCuenta.veganos.join(', ') }}</span>
+        </li>
+        <li v-if="aTenerEnCuenta.vegetarianos.length" class="flex flex-wrap gap-x-2">
+          <span class="font-medium">Vegetariano</span>
+          <span class="text-ink-muted">{{ aTenerEnCuenta.vegetarianos.join(', ') }}</span>
+        </li>
+        <li v-if="aTenerEnCuenta.noToman.length" class="flex flex-wrap gap-x-2">
+          <span class="font-medium">No toman</span>
+          <span class="text-ink-muted">{{ aTenerEnCuenta.noToman.join(', ') }}</span>
+        </li>
+        <li v-if="aTenerEnCuenta.porSuCuenta.length" class="flex flex-wrap gap-x-2">
+          <span class="font-medium">Llegan por su cuenta</span>
+          <span class="text-ink-muted">{{ aTenerEnCuenta.porSuCuenta.join(', ') }}</span>
+        </li>
+      </ul>
+      <p v-if="aTenerEnCuenta.sinEmergencia" class="mt-3 text-xs text-ink-subtle">
+        {{ aTenerEnCuenta.sinEmergencia }}
+        {{ aTenerEnCuenta.sinEmergencia === 1 ? 'persona no dejó' : 'personas no dejaron' }}
+        contacto de emergencia.
+      </p>
     </UiTarjeta>
 
     <UiTarjeta sin-relleno>
@@ -184,38 +274,58 @@ async function quitar(id: number) {
         <UiBoton @click="agregando = true">Agregar huésped</UiBoton>
       </UiVacio>
 
-      <UiTabla v-else>
-        <thead>
-          <tr class="border-b border-line bg-sunken text-xs tracking-wide text-ink-muted uppercase">
-            <th class="px-4 py-2.5 text-left font-medium">Huésped</th>
-            <th class="px-4 py-2.5 text-left font-medium">Contacto</th>
-            <th class="px-4 py-2.5 text-left font-medium">Consumo</th>
-            <th class="px-4 py-2.5 text-center font-medium">Pagó</th>
-            <th class="px-4 py-2.5 text-right font-medium"></th>
-          </tr>
-        </thead>
-        <tbody>
-          <template v-for="h in confirmados" :key="h.id">
-            <tr
-              class="border-b border-line transicion-suave hover:bg-sunken"
-              :class="claseDestello(h.id)"
-            >
-              <td class="px-4 py-2.5">
-                <button type="button" class="font-medium hover:underline" @click="detalle = detalle === h.id ? null : h.id">
-                  {{ h.nombreCompleto }}
-                </button>
-                <span v-if="h.llegaPorSuCuenta" class="ml-2 text-2xs text-ink-subtle">llega por su cuenta</span>
-              </td>
-              <td class="px-4 py-2.5 text-ink-muted">{{ h.telefono }}</td>
-              <td class="px-4 py-2.5">
-                <div class="flex flex-wrap gap-1">
-                  <UiInsignia v-if="h.restriccion !== 'ninguna'" tono="atencion">
-                    {{ RESTRICCION[h.restriccion] }}
-                  </UiInsignia>
-                  <UiInsignia v-if="!h.tomaLicor">No toma</UiInsignia>
-                </div>
-              </td>
-              <td class="px-4 py-2.5 text-center">
+      <template v-else>
+        <!-- Lista y no <table>: en un celular cinco columnas no caben, y aquí
+             no se está comparando nada (a diferencia de los precios, donde la
+             tabla sí gana). Cada fila se apila en móvil y se alinea en columnas
+             desde sm. -->
+        <div class="hidden border-b border-line bg-sunken px-4 py-2.5 text-xs tracking-wide text-ink-muted uppercase sm:grid sm:grid-cols-[1fr_10rem_1fr_4rem_5rem] sm:gap-3">
+          <span>Huésped</span>
+          <span>Contacto</span>
+          <span>Consumo</span>
+          <span class="text-center">Pagó</span>
+          <span></span>
+        </div>
+
+        <ul class="divide-y divide-[--line]">
+          <li v-for="h in confirmados" :key="h.id" :class="claseDestello(h.id)">
+            <div class="px-4 py-3 sm:grid sm:grid-cols-[1fr_10rem_1fr_4rem_5rem] sm:items-center sm:gap-3">
+              <button
+                type="button"
+                class="group flex w-full items-center gap-1.5 text-left font-medium"
+                :aria-expanded="detalle === h.id"
+                @click="detalle = detalle === h.id ? null : h.id"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  class="size-3 shrink-0 text-ink-subtle transition-transform group-hover:text-ink"
+                  :class="detalle === h.id ? 'rotate-90' : ''"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  aria-hidden="true"
+                >
+                  <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="group-hover:underline">{{ h.nombreCompleto }}</span>
+              </button>
+
+              <a
+                :href="`tel:${h.telefono}`"
+                class="mt-1 block pl-[1.125rem] text-sm text-ink-muted hover:underline sm:mt-0 sm:pl-0"
+              >
+                {{ h.telefono }}
+              </a>
+
+              <div class="mt-1.5 flex flex-wrap gap-1 pl-[1.125rem] sm:mt-0 sm:pl-0">
+                <UiInsignia v-if="h.restriccion !== 'ninguna'" tono="atencion">
+                  {{ RESTRICCION[h.restriccion] }}<template v-if="h.restriccion === 'alergia'">{{ h.restriccionDetalle ? `: ${h.restriccionDetalle}` : ': ¿a qué?' }}</template>
+                </UiInsignia>
+                <UiInsignia v-if="!h.tomaLicor">No toma</UiInsignia>
+                <UiInsignia v-if="h.llegaPorSuCuenta">Por su cuenta</UiInsignia>
+              </div>
+
+              <label class="mt-2.5 flex items-center gap-2 pl-[1.125rem] text-sm sm:mt-0 sm:justify-center sm:pl-0">
                 <input
                   type="checkbox"
                   class="size-4 accent-primary"
@@ -223,36 +333,20 @@ async function quitar(id: number) {
                   :aria-label="`Marcar pago de ${h.nombreCompleto}`"
                   @change="actualizar(h.id, { pagoRealizado: ($event.target as HTMLInputElement).checked })"
                 >
-              </td>
-              <td class="px-4 py-2.5 text-right">
+                <span class="sm:hidden">Pagó</span>
+              </label>
+
+              <div class="mt-2 pl-[1.125rem] sm:mt-0 sm:pl-0 sm:text-right">
                 <UiBoton variante="fantasma" tamano="sm" @click="quitar(h.id)">Quitar</UiBoton>
-              </td>
-            </tr>
-            <tr v-if="detalle === h.id" class="border-b border-line bg-sunken">
-              <td colspan="5" class="px-4 py-3">
-                <dl class="grid gap-x-8 gap-y-2 text-xs sm:grid-cols-3">
-                  <div><dt class="text-ink-subtle">Documento</dt><dd>{{ h.documento || '—' }}</dd></div>
-                  <div>
-                    <dt class="text-ink-subtle">Contacto de emergencia</dt>
-                    <dd>{{ h.contactoEmergenciaNombre || '—' }} {{ h.contactoEmergenciaTelefono ? `· ${h.contactoEmergenciaTelefono}` : '' }}</dd>
-                  </div>
-                  <div>
-                    <dt class="text-ink-subtle">Alimentación</dt>
-                    <dd>{{ RESTRICCION[h.restriccion] }}{{ h.restriccionDetalle ? ` — ${h.restriccionDetalle}` : '' }}</dd>
-                  </div>
-                  <div v-if="h.pagoMarcadoEn">
-                    <dt class="text-ink-subtle">Pagó</dt><dd>{{ fechaCorta(String(h.pagoMarcadoEn)) }}</dd>
-                  </div>
-                  <div>
-                    <dt class="text-ink-subtle">Se anotó</dt>
-                    <dd>{{ haceCuanto(h.createdAt) }} · {{ h.origenRegistro === 'publico' ? 'por el link' : 'a mano' }}</dd>
-                  </div>
-                </dl>
-              </td>
-            </tr>
-          </template>
-        </tbody>
-      </UiTabla>
+              </div>
+            </div>
+
+            <div v-if="detalle === h.id" class="border-t border-line bg-sunken px-4 py-4">
+              <FichaHuesped :huesped="h" @guardado="recargar()" @cerrar="detalle = null" />
+            </div>
+          </li>
+        </ul>
+      </template>
     </UiTarjeta>
 
     <details v-if="rechazados.length" class="text-sm">
