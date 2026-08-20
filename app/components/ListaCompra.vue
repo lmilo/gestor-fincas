@@ -39,6 +39,46 @@ const candidatos = ref<any[] | null>(null)
 const estadoTiendas = ref<any[] | null>(null)
 const verHistorial = ref<{ id: number; nombre: string } | null>(null)
 
+/**
+ * Lo que la persona está escribiendo ahora mismo, por item.
+ *
+ * Se guarda aparte de `lista` porque cada cambio dispara un refresco del
+ * servidor: sin este buffer, el número saltaría de vuelta al valor viejo
+ * mientras se escribe.
+ */
+const editando = ref<Record<number, string>>({})
+
+function alEscribir(itemId: number, valor: string) {
+  editando.value = { ...editando.value, [itemId]: valor }
+}
+
+/** Guarda la cantidad como presentaciones enteras: seis bolsas, no 2 800 g */
+async function guardarUnidades(item: any) {
+  const crudo = editando.value[item.itemId]
+  if (crudo === undefined) return
+
+  const unidades = Number(crudo)
+  const { [item.itemId]: _, ...resto } = editando.value
+  editando.value = resto
+
+  // Un campo vacío o un número imposible vuelve al cálculo por raciones
+  if (crudo.trim() === '' || !Number.isFinite(unidades) || unidades < 0) {
+    if (item.esOverride) await actualizar(item.itemId, { cantidadOverride: null })
+    return
+  }
+  if (unidades === item.unidades) return
+
+  await actualizar(item.itemId, {
+    cantidadOverride: unidades * (item.producto.presentacionCantidad || 1)
+  })
+}
+
+async function volverASugerido(itemId: number) {
+  const { [itemId]: _, ...resto } = editando.value
+  editando.value = resto
+  await actualizar(itemId, { cantidadOverride: null })
+}
+
 const enLista = computed(() => new Set(lista.value?.items.map((i) => i.producto.id)))
 const disponibles = computed(() => (catalogo.value ?? []).filter((p) => !enLista.value.has(p.id)))
 
@@ -136,12 +176,12 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
   <div v-if="lista" class="flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <p class="text-sm text-ink-muted">
-        Cantidades para
+        La cuenta sale de
         <strong class="text-ink">{{ personas }}</strong>
         {{ tipo === 'licor' ? (personas === 1 ? 'persona que toma' : 'personas que toman') : (personas === 1 ? 'persona' : 'personas') }} ·
         <strong class="text-ink">{{ lista.diasConsumo }}</strong>
-        {{ lista.diasConsumo === 1 ? 'día' : 'días' }}.
-        Se recalcula solo cuando alguien se confirma.
+        {{ lista.diasConsumo === 1 ? 'día' : 'días' }}, y es solo una referencia:
+        escribe la cantidad que vayan a comprar de verdad.
       </p>
       <div class="flex gap-2">
         <UiBoton variante="secundario" :cargando="ocupado" @click="sembrar">
@@ -220,7 +260,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
         <thead>
           <tr class="border-b border-line bg-sunken text-xs tracking-wide text-ink-muted uppercase">
             <th class="px-4 py-2.5 text-left font-medium">Producto</th>
-            <th class="px-4 py-2.5 text-right font-medium">Hace falta</th>
+            <th class="px-4 py-2.5 text-right font-medium">La cuenta da</th>
             <th class="px-4 py-2.5 text-right font-medium">Comprar</th>
             <th
               v-for="t in lista.tiendas"
@@ -258,16 +298,44 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
               </div>
             </td>
 
-            <td class="tabular px-4 py-2 text-right whitespace-nowrap">
-              {{ cantidad(i.cantidadFinal, i.producto.unidadMedida) }}
-              <div v-if="i.esOverride" class="text-2xs text-warning-subtle-fg">
-                a mano · sugerido {{ cantidad(i.cantidadSugerida, i.producto.unidadMedida) }}
+            <!-- La cuenta por raciones es una referencia, no una orden: informa
+                 cuánto daría el cálculo para que decidir sea fácil. -->
+            <td class="tabular px-4 py-2 text-right whitespace-nowrap text-ink-muted">
+              {{ i.unidadesSugeridas }}
+              <span class="text-2xs text-ink-subtle">{{ i.producto.presentacionNombre }}</span>
+              <div class="text-2xs text-ink-subtle">
+                {{ cantidad(i.cantidadSugerida, i.producto.unidadMedida) }}
               </div>
             </td>
 
-            <td class="tabular px-4 py-2 text-right whitespace-nowrap">
-              <span class="font-semibold">{{ i.unidades }}</span>
-              <span class="ml-1 text-2xs text-ink-subtle">{{ i.producto.presentacionNombre }}</span>
+            <!-- Lo que de verdad se compra, y se escribe a mano. En
+                 presentaciones enteras porque es lo que uno decide en el
+                 supermercado: seis bolsas, no 2 800 gramos. -->
+            <td class="px-4 py-2">
+              <div class="flex items-center justify-end gap-1.5">
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputmode="numeric"
+                  class="campo tabular h-8 w-16 rounded-[--radius-sm] border bg-surface px-2 text-right text-sm font-semibold text-ink focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/20"
+                  :class="i.esOverride ? 'border-warning' : 'border-line'"
+                  :value="editando[i.itemId] ?? i.unidades"
+                  :aria-label="`Cuántas ${i.producto.presentacionNombre} de ${i.producto.nombre}`"
+                  @input="alEscribir(i.itemId, ($event.target as HTMLInputElement).value)"
+                  @change="guardarUnidades(i)"
+                  @keyup.enter="($event.target as HTMLInputElement).blur()"
+                >
+                <span class="w-20 text-left text-2xs text-ink-subtle">
+                  {{ i.producto.presentacionNombre }}
+                </span>
+              </div>
+              <div v-if="i.esOverride" class="mt-0.5 text-right text-2xs text-warning-subtle-fg">
+                a mano ·
+                <button type="button" class="underline" @click="volverASugerido(i.itemId)">
+                  volver a {{ i.unidadesSugeridas }}
+                </button>
+              </div>
             </td>
 
             <td

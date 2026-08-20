@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { calcularItem, personasAplicables } from '../server/utils/calculo/cantidades'
+import {
+  calcularItem,
+  cantidadDesdeUnidades,
+  personasAplicables
+} from '../server/utils/calculo/cantidades'
 import { huesped, item, producto } from './ayudas'
 
 describe('personasAplicables', () => {
@@ -75,5 +79,43 @@ describe('calcularItem', () => {
     const r = calcularItem(item(), [huesped({ estado: 'pendiente' })], 2)
     expect(r.personas).toBe(0)
     expect(r.unidades).toBe(0)
+  })
+
+  it('conserva la sugerencia aunque haya una cantidad escrita a mano', () => {
+    // Poner una cantidad propia no puede borrar la referencia: hay que poder
+    // decir "pusiste 8, la cuenta da 6" para saber si uno se pasó o se quedó
+    // corto.
+    const gente = Array.from({ length: 14 }, () => huesped())
+    const r = calcularItem(item({ cantidadOverride: 4000 }), gente, 2)
+    expect(r.esOverride).toBe(true)
+    expect(r.unidades).toBe(8)
+    expect(r.unidadesSugeridas).toBe(6)
+  })
+
+  it('sin override, lo comprado y lo sugerido coinciden', () => {
+    const gente = Array.from({ length: 14 }, () => huesped())
+    const r = calcularItem(item(), gente, 2)
+    expect(r.unidades).toBe(r.unidadesSugeridas)
+  })
+})
+
+describe('cantidadDesdeUnidades', () => {
+  it('convierte presentaciones enteras a la unidad de medida', () => {
+    // La interfaz habla en bolsas; el modelo guarda gramos
+    expect(cantidadDesdeUnidades(6, { presentacionCantidad: 500 })).toBe(3000)
+    expect(cantidadDesdeUnidades(2, { presentacionCantidad: 30 })).toBe(60)
+  })
+
+  it('la conversión es de ida y vuelta', () => {
+    const gente = Array.from({ length: 5 }, () => huesped())
+    for (const unidades of [1, 3, 8, 20]) {
+      const cantidad = cantidadDesdeUnidades(unidades, { presentacionCantidad: 500 })
+      const r = calcularItem(item({ cantidadOverride: cantidad }), gente, 2)
+      expect(r.unidades).toBe(unidades)
+    }
+  })
+
+  it('una presentación en cero no rompe la cuenta', () => {
+    expect(cantidadDesdeUnidades(4, { presentacionCantidad: 0 })).toBe(4)
   })
 })

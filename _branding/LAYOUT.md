@@ -57,6 +57,13 @@ Las tablas son el corazón de esta app, no un accesorio.
 - Fila de totales separada por `--line-strong` y en peso 600
 - Al pasar el mouse, la fila entera va a `--sunken`
 
+**Cantidad por paseo** — la columna *La cuenta da* muestra lo que sale de las
+raciones y no se toca; *Comprar* es un campo editable con lo que de verdad se
+lleva. Se escribe en presentaciones enteras (seis bolsas), no en la unidad de
+medida (2 800 g), porque eso es lo que uno decide parado en el supermercado.
+Cuando hay un valor escrito a mano, el campo se marca en terracota y ofrece
+volver al cálculo: la referencia nunca se pierde de vista.
+
 **Comparativa de precios** — una columna por tienda. La celda más barata de cada
 fila lleva fondo `--primary-subtle` y peso 600. Las celdas sin dato muestran un
 guión largo en `--ink-subtle` y un botón de captura manual al pasar por encima.

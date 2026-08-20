@@ -9,7 +9,16 @@ export interface ItemCalculado {
   cantidadFinal: number
   /** Si la persona escribio una cantidad a mano, manda sobre la sugerida */
   esOverride: boolean
+  /** Lo que se compra de verdad, en presentaciones enteras */
   unidades: number
+  /**
+   * Lo que saldria del calculo por raciones, aunque haya un valor a mano.
+   *
+   * Se expone siempre para poder decir "pusiste 8, la cuenta da 5": sin esto,
+   * al escribir una cantidad propia se pierde la referencia y no hay como
+   * saber si uno se paso o se quedo corto.
+   */
+  unidadesSugeridas: number
   comprado: boolean
 }
 
@@ -61,6 +70,22 @@ export function calcularItem(
     cantidadFinal,
     esOverride,
     unidades: Math.ceil(cantidadFinal / presentacion),
+    unidadesSugeridas: Math.ceil(cantidadSugerida / presentacion),
     comprado: item.comprado
   }
+}
+
+/**
+ * Cuanta cantidad equivale a comprar N presentaciones.
+ *
+ * La interfaz deja escribir presentaciones enteras — seis bolsas de arroz, no
+ * 2 800 gramos — porque eso es lo que uno decide parado en el supermercado. El
+ * modelo sigue guardando la cantidad en la unidad de medida, que es la unica
+ * que se puede comparar entre productos, y esta funcion es el puente.
+ */
+export function cantidadDesdeUnidades(
+  unidades: number,
+  producto: Pick<ProductoCalculo, 'presentacionCantidad'>
+): number {
+  return unidades * (producto.presentacionCantidad || 1)
 }
