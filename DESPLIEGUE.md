@@ -16,12 +16,19 @@ Render, y sirve tal cual para los enlaces de los correos.
 
 ## 1. Base de datos en Neon
 
-1. Cuenta en [neon.tech](https://neon.tech) y proyecto nuevo, región **US East**
-   (la misma costa que Oregon de Render, para que la latencia no duela).
-2. Copia la cadena de conexión. **Tiene que incluir `?sslmode=require`**:
-   ```
-   postgresql://usuario:clave@ep-algo.us-east-2.aws.neon.tech/neondb?sslmode=require
-   ```
+1. Cuenta en [neon.tech](https://neon.tech) y proyecto nuevo:
+   - Nombre: `gestor-fincas`
+   - **Postgres 16**, la misma versión que usa el `docker-compose` de desarrollo
+     y contra la que corren los tests
+   - Región **AWS US West 2 (Oregon)**, la misma que el servicio de Render, para
+     que cada consulta no cruce el país
+2. Copia la cadena de conexión. **Tiene que incluir `?sslmode=require`**.
+
+   Neon ofrece dos: la directa y una con `-pooler`. **Sirven las dos.** El
+   cliente detecta el pooler y apaga los prepared statements solo en ese caso,
+   porque PgBouncer en modo transaccional los rompe con un
+   `prepared statement "s1" does not exist` intermitente que no se reproduce en
+   local.
 
 No hay que crear tablas: la aplicación las crea al arrancar (ver §5).
 

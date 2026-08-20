@@ -15,9 +15,27 @@ function connectionString(): string {
   return url
 }
 
+/**
+ * Neon ofrece dos cadenas: la directa y una con `-pooler`, que pasa por
+ * PgBouncer en modo transaccion. En ese modo los prepared statements de
+ * postgres-js fallan, porque la conexion fisica cambia entre el PREPARE y el
+ * EXECUTE: el sintoma es un `prepared statement "s1" does not exist` que aparece
+ * de forma intermitente y no se reproduce en local.
+ *
+ * En vez de exigir que quien despliega elija la cadena correcta, se detecta y se
+ * apagan los prepared statements solo cuando hace falta.
+ */
+function usaPooler(url: string): boolean {
+  return url.includes('-pooler.')
+}
+
 export function useDb() {
   if (!_db) {
-    _sql = postgres(connectionString(), { max: 10 })
+    const url = connectionString()
+    _sql = postgres(url, {
+      max: 10,
+      prepare: !usaPooler(url)
+    })
     _db = drizzle(_sql, { schema })
   }
   return _db
