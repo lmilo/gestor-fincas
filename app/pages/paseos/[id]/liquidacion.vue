@@ -8,6 +8,9 @@ const { data: liq, refresh } = await useFetch(() => `/api/paseos/${paseoId.value
 
 const { destellar, clase: claseDestello } = useDestello()
 
+// Las cuentas cambian con cada pago que marque cualquiera del equipo
+useRefrescoVivo([refresh, () => refrescarPaseo(paseoId.value)], { segundos: 15 })
+
 async function marcarPago(huespedId: number, pagoRealizado: boolean) {
   await $fetch(`/api/paseos/${paseoId.value}/huespedes/${huespedId}`, {
     method: 'PATCH',

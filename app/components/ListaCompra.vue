@@ -73,6 +73,21 @@ async function guardarUnidades(item: any) {
   })
 }
 
+/**
+ * Se mantiene al día con lo que marcan los demás.
+ *
+ * Es la pantalla donde más importa: dos personas en el supermercado marcando
+ * lo comprado necesitan ver lo del otro para no llevar doble.
+ *
+ * Se pausa mientras hay un campo a medio escribir. Sin eso, escribir "12"
+ * despacio y que un refresco lo devuelva a "0" a mitad de camino es la clase de
+ * cosa que hace desconfiar de toda la pantalla.
+ */
+useRefrescoVivo([refresh, () => refrescarPaseo(paseoId.value)], {
+  segundos: 10,
+  pausado: () => Object.keys(editando.value).length > 0
+})
+
 async function volverASugerido(itemId: number) {
   const { [itemId]: _, ...resto } = editando.value
   editando.value = resto
@@ -182,6 +197,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
         <strong class="text-ink">{{ lista.diasConsumo }}</strong>
         {{ lista.diasConsumo === 1 ? 'día' : 'días' }}, y es solo una referencia:
         escribe la cantidad que vayan a comprar de verdad.
+        <UiEnVivo class="ml-1" :pausado="Object.keys(editando).length > 0" />
       </p>
       <div class="flex gap-2">
         <UiBoton variante="secundario" :cargando="ocupado" @click="sembrar">

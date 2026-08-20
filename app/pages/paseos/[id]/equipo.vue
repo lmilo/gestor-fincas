@@ -4,6 +4,9 @@ const paseoId = computed(() => Number(ruta.params.id))
 
 const { data: equipo, refresh } = await useFetch(() => `/api/paseos/${paseoId.value}/equipo`)
 
+// Ver cuándo alguien acepta una invitación sin recargar
+useRefrescoVivo([refresh], { segundos: 20 })
+
 const email = ref('')
 const invitando = ref(false)
 const errores = ref<Record<string, string>>({})

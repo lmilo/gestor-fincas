@@ -6,6 +6,11 @@ const { data: gente, refresh } = await useFetch(() => `/api/paseos/${paseoId.val
 const { data: paseo } = usePaseoActual()
 
 const { destellar, clase: claseDestello } = useDestello()
+
+// Quien está confirmando gente quiere ver los que se acaban de anotar por el
+// link, sin recargar a mano.
+useRefrescoVivo([refresh, () => refrescarPaseo(paseoId.value)], { segundos: 15 })
+
 const agregando = ref(false)
 const guardando = ref(false)
 const errores = ref<Record<string, string>>({})
