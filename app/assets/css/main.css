@@ -1,0 +1,457 @@
+@import 'tailwindcss';
+
+/* El modo oscuro lo conmuta @nuxtjs/color-mode con la clase .dark en <html> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ═══════════════════════════════════════════════════════════════════
+   Tokens — ver _branding/TOKENS.md
+
+   Color en OKLCH. Todos los pares que ocurren en pantalla estan
+   verificados contra WCAG y contra la gama sRGB con
+   `node verificar-paleta.mjs`: un token que "parece" accesible no lo
+   es, y uno fuera de gama lo recorta el navegador a otro color.
+
+   Los dos modos NO son el mismo color con la luz apagada: son dos
+   materiales. Claro es papel de contabilidad — oliva palido, matiz
+   ~128. Oscuro es pizarra de monte al anochecer, matiz ~195. Solo el
+   verde de accion se queda anclado en ~152 en ambos, porque es la
+   identidad y no el sustrato.
+   ═══════════════════════════════════════════════════════════════════ */
+
+@theme {
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Archivo', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* Sin fuente mono cargada: los libros de contabilidad no usan mono,
+     usan la misma letra con cifras alineadas. Esto queda solo para
+     tokens y codigos, donde el stack del sistema alcanza. */
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Escala de interfaz — pasos finos para densidad de tabla */
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-2xs--line-height: 1.3;
+  --text-xs: 0.75rem; /* 12px */
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.8125rem; /* 13px — base de la tabla */
+  --text-sm--line-height: 1.4;
+  --text-base: 0.9375rem; /* 15px */
+  --text-base--line-height: 1.55;
+
+  /* Escala editorial — razon ~1.26, solo para Fraunces */
+  --text-lg: 1.25rem; /* 20px */
+  --text-lg--line-height: 1.3;
+  --text-xl: 1.5625rem; /* 25px */
+  --text-xl--line-height: 1.2;
+  --text-2xl: 2rem; /* 32px */
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 2.5rem; /* 40px */
+  --text-3xl--line-height: 1.08;
+
+  /* Radios cortos: un libro de contabilidad no tiene esquinas de 24px */
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-lg: 8px;
+
+  /* Exponencial: arranca rapido y frena largo, como algo con masa */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --container-app: 1180px;
+}
+
+/* ─────────────── Claro: papel de contabilidad ─────────────── */
+:root {
+  /* Papel de contabilidad. El croma tiene una ventana estrecha: a 0.016 el
+     tinte no se percibe y el ojo lee "blanco lavado"; a 0.038 se pasa a verde
+     pistacho. 0.024 es el punto donde se lee papel.
+
+     La jerarquia va al reves de lo intuitivo: el fondo de pagina es el mas
+     oscuro de los tres, como la mesa, y las superficies de contenido son mas
+     claras, como la hoja encima. Asi la tabla flota en vez de disolverse. */
+  --paper: oklch(0.945 0.024 122);
+  --surface: oklch(0.982 0.013 120);
+  --sunken: oklch(0.925 0.028 121);
+
+  /* Tinta verde-negra, en la familia del papel pero a 14.9:1 */
+  --ink: oklch(0.245 0.03 145);
+  --ink-muted: oklch(0.47 0.026 145);
+  --ink-subtle: oklch(0.598 0.022 142);
+
+  --line: oklch(0.872 0.026 124);
+  --line-strong: oklch(0.615 0.034 138);
+
+  /* Verde de monte: el unico color de accion de todo el sistema */
+  --primary: oklch(0.44 0.105 152);
+  --primary-hover: oklch(0.375 0.098 152);
+  --primary-fg: oklch(0.985 0.014 130);
+  --primary-subtle: oklch(0.93 0.045 148);
+  --primary-subtle-fg: oklch(0.345 0.088 152);
+
+  /* Terracota: el unico color calido. No es "error", es lo que hay que
+     mirar — un precio viejo, una tienda sin dato, un paseo sin finca.
+     Sobre papel verde-gris frio, canta. */
+  --warning: oklch(0.575 0.13 48);
+  --warning-subtle: oklch(0.945 0.034 72);
+  --warning-subtle-fg: oklch(0.425 0.115 44);
+
+  --danger: oklch(0.5 0.175 26);
+  --danger-hover: oklch(0.435 0.16 26);
+  --danger-subtle: oklch(0.945 0.027 30);
+  --danger-subtle-fg: oklch(0.415 0.155 26);
+
+  --success: oklch(0.47 0.105 160);
+  --success-subtle: oklch(0.938 0.048 160);
+  --success-subtle-fg: oklch(0.36 0.082 160);
+
+  /* Un matiz por tienda, separados >40° para distinguirse sin depender
+     solo del color: la columna siempre lleva su nombre al lado. */
+  --tienda-d1: oklch(0.52 0.18 26);
+  --tienda-ara: oklch(0.49 0.165 330);
+  --tienda-exito: oklch(0.56 0.114 88);
+
+  --shadow-popover: 0 1px 2px oklch(0.245 0.03 145 / 0.06), 0 4px 12px oklch(0.245 0.03 145 / 0.1),
+    0 0 0 1px oklch(0.245 0.03 145 / 0.07);
+  --shadow-modal: 0 2px 4px oklch(0.245 0.03 145 / 0.08), 0 12px 40px oklch(0.245 0.03 145 / 0.18),
+    0 0 0 1px oklch(0.245 0.03 145 / 0.09);
+
+  --z-sticky: 10;
+  --z-dropdown: 20;
+  --z-overlay: 30;
+  --z-modal: 40;
+  --z-toast: 50;
+
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 260ms;
+
+  color-scheme: light;
+}
+
+/* ─────────────── Oscuro: pizarra de monte ─────────────── */
+.dark {
+  /* Matiz 200, no 70: el verde-azulado de la cordillera al anochecer.
+     Bajar la L del papel naranja daba lodo — este es otro material.
+
+     L 0.208 y no 0.185: mas abajo el tinte se pierde y queda negro, que es
+     el otro extremo del mismo error. Tiene que leerse pizarra. */
+  --paper: oklch(0.208 0.024 200);
+  --surface: oklch(0.248 0.024 200);
+  --sunken: oklch(0.178 0.02 200);
+
+  --ink: oklch(0.945 0.012 190);
+  --ink-muted: oklch(0.755 0.018 192);
+  --ink-subtle: oklch(0.635 0.018 192);
+
+  --line: oklch(0.335 0.024 200);
+  --line-strong: oklch(0.555 0.032 200);
+
+  /* El verde se queda en ~155: es la identidad, no el sustrato */
+  --primary: oklch(0.785 0.135 155);
+  --primary-hover: oklch(0.85 0.12 155);
+  --primary-fg: oklch(0.175 0.028 175);
+  --primary-subtle: oklch(0.325 0.055 165);
+  --primary-subtle-fg: oklch(0.855 0.105 155);
+
+  --warning: oklch(0.795 0.13 58);
+  --warning-subtle: oklch(0.325 0.04 76);
+  --warning-subtle-fg: oklch(0.865 0.091 62);
+
+  --danger: oklch(0.735 0.15 30);
+  --danger-hover: oklch(0.8 0.135 30);
+  --danger-subtle: oklch(0.315 0.055 24);
+  --danger-subtle-fg: oklch(0.85 0.082 34);
+
+  --success: oklch(0.79 0.13 160);
+  --success-subtle: oklch(0.315 0.055 162);
+  --success-subtle-fg: oklch(0.865 0.105 160);
+
+  --tienda-d1: oklch(0.715 0.155 28);
+  --tienda-ara: oklch(0.735 0.135 330);
+  --tienda-exito: oklch(0.795 0.13 90);
+
+  --shadow-popover: 0 1px 2px oklch(0 0 0 / 0.3), 0 4px 14px oklch(0 0 0 / 0.45),
+    0 0 0 1px oklch(1 0 0 / 0.07);
+  --shadow-modal: 0 2px 6px oklch(0 0 0 / 0.4), 0 14px 44px oklch(0 0 0 / 0.6),
+    0 0 0 1px oklch(1 0 0 / 0.09);
+
+  color-scheme: dark;
+}
+
+/* Puente hacia las utilidades de Tailwind: bg-paper, text-ink, border-line… */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-primary-subtle-fg: var(--primary-subtle-fg);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-subtle-fg: var(--warning-subtle-fg);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-danger-subtle-fg: var(--danger-subtle-fg);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-subtle-fg: var(--success-subtle-fg);
+  --color-tienda-d1: var(--tienda-d1);
+  --color-tienda-ara: var(--tienda-ara);
+  --color-tienda-exito: var(--tienda-exito);
+}
+
+/* ═══════════════════════════ Base ═══════════════════════════ */
+
+*,
+*::before,
+*::after {
+  border-color: var(--line);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dos materiales, dos texturas.
+
+   En claro, grano de papel: feTurbulence embebido, sin una peticion ni
+   una imagen. En oscuro NO va grano — la pizarra no tiene fibra — sino
+   una vineta radial que hunde los bordes de la pantalla. Reforzar que
+   son materiales distintos es lo que evita que el dark parezca el light
+   con la luz apagada. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.dark body::before {
+  opacity: 1;
+  background-image: radial-gradient(
+    130% 90% at 50% 0%,
+    oklch(0.245 0.026 195 / 0.55) 0%,
+    transparent 58%
+  );
+}
+
+/* ─────────────────────── Tipografia ─────────────────────── */
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Fraunces: el eje wonk mete la irregularidad de algo tipografiado por
+   alguien, no generado por algo. Es el unico gesto no funcional de la
+   marca, y por eso se usa poco. Nunca bajo 20px: a tamano de interfaz
+   sus detalles son ruido. */
+.font-display {
+  font-variation-settings:
+    'SOFT' 40,
+    'WONK' 1;
+  letter-spacing: -0.018em;
+}
+
+/* Las cifras de plata se alinean digito a digito en columna. Van en la
+   misma letra del texto, con cifras tabulares — como un libro de
+   contabilidad — y no en un mono tecnico prestado de un editor. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Cifra de cierre: la que la gente vino a ver.
+   Va en Archivo, no en Fraunces. Una serif con eje wonk en una cifra de
+   plata es rareza sin proposito: el numero tiene que leerse de una, no
+   tener personalidad. El peso y la escala hacen la jerarquia. */
+.cifra {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ───────────────── La doble regla contable ─────────────────
+
+   En los libros de contabilidad la fila de totales lleva una doble
+   regla: una linea fina, un pelo de aire, una gruesa. Es un gesto de
+   siglo y medio que dice "esto es definitivo, no sigue sumando".
+   Aqui hace exactamente ese trabajo, y ningun dashboard lo tiene. */
+.regla-total {
+  border-top: 1px solid var(--line-strong);
+  box-shadow: inset 0 3px 0 -2px var(--line-strong);
+}
+
+/* ───────────────── Interaccion ─────────────────
+
+   Un solo sitio para el timing. Las duraciones salen de los tokens y las
+   transiciones nombran sus propiedades: `transition: all` obliga al
+   navegador a vigilar cosas que nunca cambian, y arrastra sin querer
+   propiedades de layout. */
+
+.transicion-suave {
+  transition-property: background-color, border-color, color, box-shadow;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+.campo {
+  transition-property: background-color, border-color, box-shadow;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+/* Chrome pinta los campos autocompletados de azul claro y no deja cambiarlo
+   con background-color. La via es una sombra interior enorme del color propio,
+   que tapa el azul, mas -webkit-text-fill-color para el texto. Sin esto el
+   formulario de entrada aparece con dos campos azules sobre papel oliva. */
+.campo:-webkit-autofill,
+.campo:-webkit-autofill:hover,
+.campo:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 100px var(--surface) inset;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  transition: background-color 8888s;
+}
+
+/* Todo lo que se presiona responde a la presion. El 0.97 es lo bastante
+   chico para no mover el layout y lo bastante grande para sentirse. */
+.pressable {
+  transition-property: transform, background-color, border-color, color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* En tactil el hover se dispara al tocar y queda pegado: los efectos de
+   hover solo existen donde hay un puntero de verdad. */
+@media (hover: hover) and (pointer: fine) {
+  .pressable:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* La fila que acaba de cambiar de estado se senala una vez y se apaga.
+   Es indicacion de estado, no decoracion: pasa donde el ojo ya esta. */
+@keyframes destello-fila {
+  from {
+    background-color: var(--primary-subtle);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.destello {
+  animation: destello-fila 420ms var(--ease-out);
+}
+
+/* Accion secundaria de fila: aparece al pasar por encima o al llegar con el
+   teclado. Sin el foco no seria alcanzable sin mouse, que es como se rompe
+   este patron la mayoria de las veces. En tactil no hay hover, asi que ahi se
+   queda visible siempre. */
+@media (hover: hover) and (pointer: fine) {
+  .al-pasar {
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  tr:hover .al-pasar,
+  tr:focus-within .al-pasar,
+  .al-pasar:focus-visible {
+    opacity: 1;
+  }
+}
+
+/* El aviso se resuelve distinto en cada modo, porque el material es distinto.
+   Sobre papel, un fondo teñido de terracota pálido funciona y se separa solo.
+   Sobre pizarra, ese mismo tinte da lodo — el marron que hay que evitar — asi
+   que ahi el bloque toma la superficie normal y lo que senala es el borde. */
+.aviso {
+  background-color: var(--warning-subtle);
+  border-color: color-mix(in oklch, var(--warning) 35%, transparent);
+  color: var(--warning-subtle-fg);
+}
+
+.dark .aviso {
+  background-color: var(--surface);
+  border-color: color-mix(in oklch, var(--warning) 55%, transparent);
+}
+
+/* La fila de pestanas desborda en pantallas angostas y hace scroll, pero la
+   barra dentro de una tira de 40px es ruido. El desplazamiento sigue ahi. */
+.scroll-limpio {
+  scrollbar-width: none;
+}
+
+.scroll-limpio::-webkit-scrollbar {
+  display: none;
+}
+
+/* ───────────────── Detalles de interfaz ───────────────── */
+
+::selection {
+  background-color: var(--primary-subtle);
+  color: var(--primary-subtle-fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* La barra de scroll se tematiza con las propiedades estandar y nada mas.
+   Redibujarla con ::-webkit-scrollbar seria reinventar un affordance que el
+   sistema ya resuelve, y en una herramienta eso solo genera extraneza. */
+* {
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Movimiento reducido no es movimiento cero: las transiciones de color y
+   opacidad ayudan a entender que algo cambio de estado, y esas se quedan.
+   Lo que se va es el desplazamiento y la escala, que es lo que marea. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-property: background-color, border-color, color, opacity, box-shadow !important;
+    transition-duration: var(--dur-fast) !important;
+  }
+
+  .pressable:active:not(:disabled) {
+    transform: none;
+  }
+
+  /* El destello se queda: es color, no movimiento */
+  .destello {
+    animation: destello-fila var(--dur-slow) linear;
+  }
+}

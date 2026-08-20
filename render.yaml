@@ -1,0 +1,53 @@
+# Infraestructura declarada, para no reconstruir el servicio a mano si hay que
+# recrearlo. Render lee este archivo al conectar el repositorio.
+#
+# Todo en plan gratuito y sin dominio propio: la URL es el subdominio que da
+# Render, y sirve tal cual para los enlaces de los correos.
+#
+# Ojo: aquí NO va la base de datos. La de Render en plan gratuito expira a los
+# 30 días y después se borra; la nuestra vive en Neon, que no caduca.
+services:
+  - type: web
+    name: gestor-fincas
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: oregon
+    branch: main
+    # Toca la base, no solo el proceso: un servicio que responde pero no llega a
+    # Postgres está caído para lo que importa
+    healthCheckPath: /api/salud
+    envVars:
+      # Cadena de conexión de Neon — incluir ?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+
+      # Mínimo 32 caracteres. Cambiarla invalida todas las sesiones abiertas.
+      - key: NUXT_SESSION_PASSWORD
+        generateValue: true
+
+      # Base para los enlaces de los correos. TIENE que ser la URL pública real:
+      # si queda en localhost, los enlaces de verificación e invitación no llevan
+      # a ninguna parte y nadie puede registrarse.
+      - key: NUXT_URL_PUBLICA
+        value: https://gestor-fincas.onrender.com
+
+      # Correo saliente — Brevo por API HTTP, no por SMTP.
+      # Se eligió Brevo porque no exige verificar un dominio por DNS: basta
+      # confirmar una dirección de remitente por correo, así que sirve un Gmail.
+      # Y se usa su API y no SMTP porque Render bloquea los puertos SMTP
+      # salientes en el plan gratuito: la conexión muere con ETIMEDOUT.
+      - key: NUXT_BREVO_API_KEY
+        sync: false
+      - key: NUXT_SMTP_FROM
+        sync: false
+
+      # Secreto del disparo externo de la limpieza de la papelera.
+      # El plan gratuito no tiene cron jobs y el servicio duerme sin tráfico, así
+      # que una tarea interna no se ejecutaría: la dispara un cron de fuera.
+      - key: NUXT_CRON_SECRET
+        generateValue: true
+
+      # User-Agent con el que salen las consultas de precio a Éxito y D1
+      - key: NUXT_SCRAPING_USER_AGENT
+        value: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36

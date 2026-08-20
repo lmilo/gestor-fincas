@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fincas-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fincas
+      POSTGRES_PASSWORD: fincas
+      POSTGRES_DB: gestor_fincas
+    ports:
+      - '5437:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U fincas -d gestor_fincas']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Bandeja de correo local: todo lo que la app manda cae aqui y se ve en el
+  # navegador. Sin esto no hay forma de probar verificacion ni invitaciones sin
+  # mandar correo de verdad.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: fincas-mailpit
+    restart: unless-stopped
+    ports:
+      - '1026:1025'
+      - '8026:8025'
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+volumes:
+  postgres_data:

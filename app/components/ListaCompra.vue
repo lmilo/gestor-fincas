@@ -1,0 +1,403 @@
+<script setup lang="ts">
+/**
+ * Mercado y licor son la misma pantalla: una lista calculada contra los
+ * huéspedes confirmados, comparada entre tiendas. Lo único que cambia es a
+ * quién se le cuenta el consumo, y eso lo decide el motor, no esta vista.
+ */
+const { tipo } = defineProps<{ tipo: 'mercado' | 'licor' }>()
+
+const ruta = useRoute()
+const paseoId = computed(() => Number(ruta.params.id))
+
+const { data: lista, refresh } = await useFetch(
+  () => `/api/paseos/${paseoId.value}/items?tipo=${tipo}`,
+  { key: `items-${ruta.params.id}-${tipo}` }
+)
+const { data: catalogo } = await useFetch(() => `/api/productos?tipo=${tipo}`, {
+  key: `catalogo-${tipo}`
+})
+const { data: paseo } = usePaseoActual()
+
+/**
+ * Cuánta gente cuenta para esta lista. Sale del paseo y no del primer item,
+ * porque con la lista vacía no hay item de donde sacarlo y la pantalla decía
+ * "para 0 personas" habiendo tres confirmados.
+ */
+const personas = computed(() => {
+  if (!paseo.value) return 0
+  return tipo === 'licor' ? paseo.value.conteo.bebedores : paseo.value.conteo.confirmados
+})
+
+const { destellar, clase: claseDestello } = useDestello()
+const agregando = ref(false)
+const seleccionado = ref<number | null>(null)
+const ocupado = ref(false)
+const capturando = ref<{ itemId: number; productoId: number; tiendaId: number } | null>(null)
+const precioNuevo = ref<number | null>(null)
+const buscandoPrecios = ref<number | null>(null)
+const candidatos = ref<any[] | null>(null)
+const estadoTiendas = ref<any[] | null>(null)
+const verHistorial = ref<{ id: number; nombre: string } | null>(null)
+
+const enLista = computed(() => new Set(lista.value?.items.map((i) => i.producto.id)))
+const disponibles = computed(() => (catalogo.value ?? []).filter((p) => !enLista.value.has(p.id)))
+
+const porCategoria = computed(() => {
+  const grupos = new Map<string, NonNullable<typeof lista.value>['items']>()
+  for (const i of lista.value?.items ?? []) {
+    const g = grupos.get(i.producto.categoria) ?? []
+    g.push(i)
+    grupos.set(i.producto.categoria, g)
+  }
+  return [...grupos.entries()]
+})
+
+const tiendaNombre = (id: number) => lista.value?.tiendas.find((t) => t.id === id)?.nombre ?? ''
+const CLASE_TIENDA: Record<string, string> = {
+  d1: 'text-tienda-d1',
+  ara: 'text-tienda-ara',
+  exito: 'text-tienda-exito'
+}
+
+async function sembrar() {
+  ocupado.value = true
+  try {
+    await $fetch(`/api/paseos/${paseoId.value}/items/sembrar`, { method: 'POST', body: { tipo } })
+    await refresh()
+  } finally {
+    ocupado.value = false
+  }
+}
+
+async function agregar() {
+  if (!seleccionado.value) return
+  ocupado.value = true
+  try {
+    await $fetch(`/api/paseos/${paseoId.value}/items`, {
+      method: 'POST',
+      body: { productoId: seleccionado.value }
+    })
+    seleccionado.value = null
+    agregando.value = false
+    await refresh()
+  } finally {
+    ocupado.value = false
+  }
+}
+
+async function actualizar(itemId: number, cambios: Record<string, unknown>) {
+  await $fetch(`/api/paseos/${paseoId.value}/items/${itemId}`, { method: 'PATCH', body: cambios })
+  await refresh()
+  if (cambios.comprado !== undefined) destellar(itemId)
+}
+
+async function quitar(itemId: number) {
+  await $fetch(`/api/paseos/${paseoId.value}/items/${itemId}`, { method: 'DELETE' })
+  await refresh()
+}
+
+async function guardarPrecio() {
+  if (!capturando.value || !precioNuevo.value) return
+  await $fetch(`/api/productos/${capturando.value.productoId}/precios`, {
+    method: 'POST',
+    body: { tiendaId: capturando.value.tiendaId, valor: precioNuevo.value, origen: 'manual' }
+  })
+  capturando.value = null
+  precioNuevo.value = null
+  await refresh()
+}
+
+async function buscarPrecios(productoId: number) {
+  buscandoPrecios.value = productoId
+  candidatos.value = null
+  try {
+    const r = await $fetch<any>(`/api/productos/${productoId}/buscar-precios`, { method: 'POST' })
+    candidatos.value = r.resultados
+    estadoTiendas.value = r.tiendas
+  } finally {
+    buscandoPrecios.value = null
+  }
+}
+
+async function confirmarCandidato(productoId: number, c: any) {
+  await $fetch(`/api/productos/${productoId}/precios`, {
+    method: 'POST',
+    body: { tiendaId: c.tiendaId, valor: c.valor, urlOrigen: c.url, origen: 'scraping' }
+  })
+  candidatos.value = null
+  estadoTiendas.value = null
+  await refresh()
+}
+
+const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
+</script>
+
+<template>
+  <div v-if="lista" class="flex flex-col gap-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-sm text-ink-muted">
+        Cantidades para
+        <strong class="text-ink">{{ personas }}</strong>
+        {{ tipo === 'licor' ? (personas === 1 ? 'persona que toma' : 'personas que toman') : (personas === 1 ? 'persona' : 'personas') }} ·
+        <strong class="text-ink">{{ lista.diasConsumo }}</strong>
+        {{ lista.diasConsumo === 1 ? 'día' : 'días' }}.
+        Se recalcula solo cuando alguien se confirma.
+      </p>
+      <div class="flex gap-2">
+        <UiBoton variante="secundario" :cargando="ocupado" @click="sembrar">
+          Traer catálogo completo
+        </UiBoton>
+        <UiBoton @click="agregando = !agregando">{{ agregando ? 'Cancelar' : 'Agregar producto' }}</UiBoton>
+      </div>
+    </div>
+
+    <UiTarjeta v-if="agregando" :titulo="`Agregar a ${titulo.toLowerCase()}`">
+      <div v-if="!disponibles.length" class="text-sm text-ink-muted">
+        Ya está todo el catálogo en la lista.
+      </div>
+      <form v-else class="flex flex-wrap items-end gap-3" @submit.prevent="agregar">
+        <UiCampo v-slot="{ id }" etiqueta="Producto" class="min-w-64 flex-1">
+          <UiSelect :id="id" v-model="seleccionado">
+            <option :value="null">Elegir…</option>
+            <option v-for="p in disponibles" :key="p.id" :value="p.id">
+              {{ p.nombre }} — {{ p.racionPorPersonaDia }} {{ p.unidadMedida }}/persona/día
+            </option>
+          </UiSelect>
+        </UiCampo>
+        <UiBoton type="submit" :disabled="!seleccionado" :cargando="ocupado">Agregar</UiBoton>
+      </form>
+    </UiTarjeta>
+
+    <UiTarjeta v-if="candidatos" titulo="Resultados de la búsqueda">
+      <p class="mb-3 text-xs text-ink-muted">
+        Elige el que corresponda de verdad a tu producto. No se guarda nada hasta que confirmes.
+      </p>
+
+      <!-- Qué pasó con cada tienda. Sin esto, que D1 y Ara no aparezcan se lee
+           como una búsqueda fallida en vez de lo que es: no publican precios. -->
+      <ul v-if="estadoTiendas" class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-2xs">
+        <li v-for="t in estadoTiendas" :key="t.tiendaId" class="flex items-center gap-1.5">
+          <span class="font-medium">{{ t.tienda }}</span>
+          <span v-if="t.estado === 'ok'" class="text-ink-muted">
+            {{ t.encontrados }} {{ t.encontrados === 1 ? 'resultado' : 'resultados' }}
+          </span>
+          <span v-else class="text-warning-subtle-fg">{{ t.motivo ?? 'sin proveedor' }}</span>
+        </li>
+      </ul>
+
+      <div v-if="!candidatos.length" class="text-sm text-ink-muted">
+        Ninguna tienda devolvió resultados. Captura los precios a mano.
+      </div>
+      <ul v-else class="flex flex-col gap-2">
+        <li
+          v-for="(c, k) in candidatos"
+          :key="k"
+          class="flex flex-wrap items-center gap-3 rounded-[--radius-sm] border border-line px-3 py-2"
+        >
+          <UiInsignia>{{ tiendaNombre(c.tiendaId) }}</UiInsignia>
+          <span class="flex-1 text-sm">{{ c.nombre }}</span>
+          <span class="tabular text-sm font-medium">{{ pesos(c.valor) }}</span>
+          <UiBoton tamano="sm" @click="confirmarCandidato(c.productoId, c)">Es este</UiBoton>
+        </li>
+      </ul>
+      <div class="mt-3">
+        <UiBoton variante="fantasma" tamano="sm" @click="candidatos = null; estadoTiendas = null">
+          Cerrar
+        </UiBoton>
+      </div>
+    </UiTarjeta>
+
+    <UiTarjeta sin-relleno>
+      <UiVacio
+        v-if="!lista.items.length"
+        :titulo="`Todavía no hay nada en ${titulo.toLowerCase()}`"
+        descripcion="Trae el catálogo completo y quita lo que no vayas a comprar, o agrega producto por producto."
+      >
+        <UiBoton :cargando="ocupado" @click="sembrar">Traer catálogo completo</UiBoton>
+      </UiVacio>
+
+      <UiTabla v-else>
+        <thead>
+          <tr class="border-b border-line bg-sunken text-xs tracking-wide text-ink-muted uppercase">
+            <th class="px-4 py-2.5 text-left font-medium">Producto</th>
+            <th class="px-4 py-2.5 text-right font-medium">Hace falta</th>
+            <th class="px-4 py-2.5 text-right font-medium">Comprar</th>
+            <th
+              v-for="t in lista.tiendas"
+              :key="t.id"
+              class="px-4 py-2.5 text-right font-medium"
+              :class="CLASE_TIENDA[t.slug]"
+            >
+              {{ t.nombre }}
+            </th>
+            <th class="px-4 py-2.5 text-center font-medium">
+              <span aria-hidden="true">✓</span>
+              <span class="sr-only">Comprado</span>
+            </th>
+            <th class="px-4 py-2.5"></th>
+          </tr>
+        </thead>
+
+        <tbody v-for="[categoria, items] in porCategoria" :key="categoria">
+          <tr>
+            <td :colspan="5 + lista.tiendas.length" class="bg-sunken/60 px-4 py-1.5 text-2xs tracking-wide text-ink-subtle uppercase">
+              {{ categoria }}
+            </td>
+          </tr>
+          <tr
+            v-for="i in items"
+            :key="i.itemId"
+            class="border-b border-line transicion-suave hover:bg-sunken"
+            :class="[i.comprado ? 'opacity-55' : '', claseDestello(i.itemId)]"
+          >
+            <td class="px-4 py-2">
+              <div class="font-medium">{{ i.producto.nombre }}</div>
+              <div class="text-2xs text-ink-subtle">
+                {{ i.producto.racionPorPersonaDia }} {{ i.producto.unidadMedida }}/persona/día
+                <template v-if="i.producto.excluyeVegetarianos"> · sin vegetarianos</template>
+              </div>
+            </td>
+
+            <td class="tabular px-4 py-2 text-right whitespace-nowrap">
+              {{ cantidad(i.cantidadFinal, i.producto.unidadMedida) }}
+              <div v-if="i.esOverride" class="text-2xs text-warning-subtle-fg">
+                a mano · sugerido {{ cantidad(i.cantidadSugerida, i.producto.unidadMedida) }}
+              </div>
+            </td>
+
+            <td class="tabular px-4 py-2 text-right whitespace-nowrap">
+              <span class="font-semibold">{{ i.unidades }}</span>
+              <span class="ml-1 text-2xs text-ink-subtle">{{ i.producto.presentacionNombre }}</span>
+            </td>
+
+            <td
+              v-for="t in i.porTienda"
+              :key="t.tiendaId"
+              class="tabular px-4 py-2 text-right whitespace-nowrap"
+              :class="
+                t.tiendaId === i.tiendaMasBarataId && !i.sinPrecio
+                  ? 'bg-primary-subtle font-semibold text-primary-subtle-fg'
+                  : ''
+              "
+            >
+              <template v-if="t.total !== null">
+                {{ pesos(t.total) }}
+                <button
+                  type="button"
+                  class="text-2xs hover:underline"
+                  :class="precioEstaViejo(t.capturadoEn!) ? 'text-warning-subtle-fg' : 'text-ink-subtle'"
+                  title="Ver de dónde salió este precio"
+                  @click="verHistorial = { id: i.producto.id, nombre: i.producto.nombre }"
+                >
+                  {{ pesos(t.precioUnitario) }} c/u · {{ haceCuanto(t.capturadoEn) }}
+                </button>
+              </template>
+              <button
+                v-else
+                type="button"
+                class="text-ink-subtle hover:text-primary hover:underline"
+                @click="capturando = { itemId: i.itemId, productoId: i.producto.id, tiendaId: t.tiendaId }; precioNuevo = null"
+              >
+                — poner
+              </button>
+            </td>
+
+            <td class="px-4 py-2 text-center">
+              <input
+                type="checkbox"
+                class="size-4 accent-primary"
+                :checked="i.comprado"
+                :aria-label="`Marcar ${i.producto.nombre} como comprado`"
+                @change="actualizar(i.itemId, { comprado: ($event.target as HTMLInputElement).checked })"
+              >
+            </td>
+
+            <td class="px-4 py-2">
+              <div class="flex justify-end gap-1">
+                <UiBoton
+                  variante="fantasma"
+                  tamano="sm"
+                  :cargando="buscandoPrecios === i.producto.id"
+                  @click="buscarPrecios(i.producto.id)"
+                >
+                  Buscar
+                </UiBoton>
+                <UiBoton
+                  variante="fantasma"
+                  tamano="sm"
+                  class="al-pasar"
+                  @click="quitar(i.itemId)"
+                >
+                  Quitar
+                </UiBoton>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+
+        <tfoot>
+          <tr class="regla-total font-semibold">
+            <td class="px-4 py-3" colspan="3">Total</td>
+            <td
+              v-for="t in lista.porTienda"
+              :key="t.tiendaId"
+              class="tabular px-4 py-3 text-right whitespace-nowrap"
+            >
+              {{ pesos(t.total) }}
+              <div v-if="t.parcial" class="text-2xs font-normal text-warning-subtle-fg">
+                parcial · faltan {{ t.itemsSinPrecio }}
+              </div>
+            </td>
+            <td colspan="2"></td>
+          </tr>
+        </tfoot>
+      </UiTabla>
+    </UiTarjeta>
+
+    <HistorialPrecios
+      v-if="verHistorial"
+      :producto-id="verHistorial.id"
+      :nombre="verHistorial.nombre"
+      @cerrar="verHistorial = null"
+      @cambio="refresh()"
+    />
+
+    <UiTarjeta v-if="capturando" titulo="Poner precio a mano">
+      <form class="flex flex-wrap items-end gap-3" @submit.prevent="guardarPrecio">
+        <p class="w-full text-sm text-ink-muted">
+          {{ tiendaNombre(capturando.tiendaId) }} · precio de una
+          {{ lista.items.find((i) => i.itemId === capturando!.itemId)?.producto.presentacionNombre }}
+        </p>
+        <UiCampo v-slot="{ id }" etiqueta="Precio" class="w-40">
+          <UiEntrada :id="id" v-model="precioNuevo" type="number" min="1" />
+        </UiCampo>
+        <UiBoton type="submit" :disabled="!precioNuevo">Guardar</UiBoton>
+        <UiBoton variante="fantasma" @click="capturando = null">Cancelar</UiBoton>
+      </form>
+    </UiTarjeta>
+
+    <BandaBalance
+      v-if="lista.items.length"
+      :conceptos="lista.porTienda.map((t) => ({
+        etiqueta: `Todo en ${tiendaNombre(t.tiendaId)}`,
+        valor: t.total,
+        nota: t.parcial ? `faltan ${t.itemsSinPrecio} precios` : undefined,
+        incompleto: t.parcial
+      }))"
+      cierre-etiqueta="Comprando cada cosa donde esté más barata"
+      :cierre-valor="lista.totalOptimo"
+    >
+      <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <p>
+          <span class="text-ink-muted">Según las tiendas que elegiste</span>
+          <span class="cifra ml-2">{{ pesos(lista.totalEfectivo) }}</span>
+        </p>
+        <p v-if="lista.itemsSinNingunPrecio" class="text-warning-subtle-fg">
+          {{ lista.itemsSinNingunPrecio }}
+          {{ lista.itemsSinNingunPrecio === 1 ? 'producto no tiene' : 'productos no tienen' }}
+          precio en ninguna tienda, así que no suman en ningún total.
+        </p>
+      </div>
+    </BandaBalance>
+  </div>
+</template>

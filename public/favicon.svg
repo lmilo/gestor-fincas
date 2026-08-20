@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- El pie de balance de un libro de contabilidad: tres cifras de anchos
+       distintos y debajo la doble regla. Ver _branding/TOKENS.md.
+
+       La retícula es la misma que generar-favicon.mjs dibuja para el .ico, con
+       una fila de aire entre la regla fina y la gruesa: sin ese hueco el gesto
+       se fusiona en un bloque y deja de leerse como doble regla.
+
+       Lleva su propio prefers-color-scheme porque el navegador pinta el favicon
+       sobre la barra de pestañas, que en modo oscuro es oscura: el verde de
+       monte del modo claro se hunde ahí. -->
+  <style>
+    .fondo { fill: #1a472f }
+    .cifra { fill: #eff4e1 }
+    @media (prefers-color-scheme: dark) {
+      .fondo { fill: #7fd3a3 }
+      .cifra { fill: #16241c }
+    }
+  </style>
+  <rect class="fondo" width="16" height="16" rx="2.2"/>
+  <rect class="cifra" x="3" y="2" width="10" height="2"/>
+  <rect class="cifra" x="5" y="5" width="8" height="2"/>
+  <rect class="cifra" x="4" y="8" width="9" height="2"/>
+  <rect class="cifra" x="3" y="11" width="10" height="1"/>
+  <rect class="cifra" x="3" y="13" width="10" height="2"/>
+</svg>
