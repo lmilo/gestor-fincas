@@ -115,8 +115,8 @@ public/             Iconos generados por herramientas/generar-favicon.mjs
 2. **Anota fincas candidatas** y compáralas: la tabla normaliza a total las que se cotizan por noche y muestra el valor por persona.
 3. **Comparte el link** de la pestaña Huéspedes. Quien entra queda pendiente hasta que lo confirmes.
 4. **Trae un catálogo** en Mercado y Licor —«Asado», «Sancocho», «Solo lo esencial»— y quita lo que no vayas a comprar. Las cantidades se calculan solas contra los confirmados, y se pueden sobrescribir por paseo.
-5. **Pon un presupuesto** de mercado y de licor. A medida que marcas comprado te dice cuánto llevas gastado, y avisa distinto si ya te pasaste o si te vas a pasar comprando lo que falta.
-6. **Pon precios**: el botón *Buscar* consulta el catálogo de Éxito y D1 y te propone candidatos; Ara se escribe a mano.
+5. **Pon un presupuesto** por sección: finca, mercado, licor y transporte. Avisa distinto si ya te pasaste o si te vas a pasar comprando lo que falta, y nunca bloquea: nadie queda trabado en el supermercado por un aviso.
+6. **Pon precios** en la misma celda donde se leen, o abre *Detalles* de un producto: ahí están los precios de las tres tiendas, el buscador del catálogo de Éxito y D1, y de dónde sale la cantidad sugerida.
 7. **Liquidación** dice cuánto le toca a cada uno, desglosado, y lleva la cuenta de los abonos: cuánto ha puesto cada quien, cuánto le falta o le sobra, y cuánto falta por recoger en total.
 
 ---
@@ -149,6 +149,13 @@ revienta en runtime con `X is not defined`.
 `paseo_fincas`, con un índice único parcial que impide que haya dos. Guardarla
 también en `paseos` sería la misma verdad en dos sitios, libre de
 desincronizarse.
+
+**La ración sugerida sale del catálogo, no de una tabla escrita a mano.** Al
+crear un producto, el campo se prellena con la mediana de la ración de los
+productos que ya existen en esa categoría y esa unidad. Mediana y no promedio:
+hay valores sueltos —un mezclador de 1000 g por persona— que arrastrarían el
+promedio de su categoría. Una tabla fija se quedaría vieja en cuanto alguien
+ajusta una ración; el catálogo lleva las que este grupo ya decidió.
 
 **Las cantidades de mercado no se guardan.** Se derivan de los huéspedes
 confirmados y los días de consumo, que cambian cada vez que alguien se registra.
@@ -201,9 +208,9 @@ tres tiendas fallan, todo se captura a mano y la aplicación funciona igual.
 ## Tests
 
 ```bash
-pnpm test        # 170 tests
+pnpm test        # 172 tests
 pnpm test:unit   # 79 — el motor de cálculo y los esquemas, en milisegundos
-pnpm test:api    # 91 — la app real contra una base aparte
+pnpm test:api    # 93 — la app real contra una base aparte
 ```
 
 **Si la suite de integración falla con `ECONNREFUSED`, baja el dev server.** Las

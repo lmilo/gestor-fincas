@@ -1,0 +1,247 @@
+<script setup lang="ts">
+/**
+ * Todo lo de un producto de la lista, sin salir de la fila.
+ *
+ * Antes «Buscar» soltaba los resultados en una tarjeta al final de la página y
+ * poner un precio a mano abría otra: con sesenta productos en la lista había que
+ * scrollear hasta abajo, escribir, y volver a buscar dónde iba uno. Aquí entra
+ * todo lo que se necesita decidir de ese producto: de dónde sale la cantidad,
+ * qué cuesta en cada tienda, y las dos formas de poner un precio.
+ *
+ * Va en un <dialog> nativo y no en una tarjeta: el modal se lleva el foco, se
+ * cierra con Escape y escapa de cualquier contenedor con overflow, que es
+ * justamente lo que rompe a los popups metidos dentro de una tabla con scroll.
+ */
+const { item, tiendas, diasConsumo, personasTotales } = defineProps<{
+  item: any
+  tiendas: { id: number; nombre: string; slug: string; soportaScraping: boolean }[]
+  diasConsumo: number
+  /** Confirmados del paseo, para explicar cuándo un producto cuenta a menos gente */
+  personasTotales: number
+}>()
+const emit = defineEmits<{ cerrar: []; cambio: [] }>()
+
+const dialogo = ref<HTMLDialogElement | null>(null)
+
+const editandoTienda = ref<number | null>(null)
+const precioNuevo = ref<number | null>(null)
+const guardando = ref(false)
+const buscando = ref(false)
+const candidatos = ref<any[] | null>(null)
+const estadoTiendas = ref<any[] | null>(null)
+const error = ref<string | null>(null)
+
+onMounted(() => dialogo.value?.showModal())
+
+const CLASE_TIENDA: Record<string, string> = {
+  d1: 'text-tienda-d1',
+  ara: 'text-tienda-ara',
+  exito: 'text-tienda-exito'
+}
+
+const tienda = (id: number) => tiendas.find((t) => t.id === id)
+const nombreTienda = (id: number) => tienda(id)?.nombre ?? ''
+
+/** Cuántos de los confirmados no cuentan para este producto, y por qué */
+const excluidos = computed(() => personasTotales - item.personas)
+
+const hayScraping = computed(() => tiendas.some((t) => t.soportaScraping))
+
+function abrirEdicion(tiendaId: number) {
+  editandoTienda.value = tiendaId
+  precioNuevo.value = item.porTienda.find((t: any) => t.tiendaId === tiendaId)?.precioUnitario ?? null
+  error.value = null
+}
+
+async function guardarPrecio() {
+  if (!editandoTienda.value || !precioNuevo.value) return
+  guardando.value = true
+  error.value = null
+  try {
+    await $fetch(`/api/productos/${item.producto.id}/precios`, {
+      method: 'POST',
+      body: { tiendaId: editandoTienda.value, valor: precioNuevo.value, origen: 'manual' }
+    })
+    editandoTienda.value = null
+    precioNuevo.value = null
+    emit('cambio')
+  } catch (e) {
+    error.value = mensajeError(e, 'No pudimos guardar ese precio.')
+  } finally {
+    guardando.value = false
+  }
+}
+
+async function buscar() {
+  buscando.value = true
+  candidatos.value = null
+  error.value = null
+  try {
+    const r = await $fetch<any>(`/api/productos/${item.producto.id}/buscar-precios`, {
+      method: 'POST'
+    })
+    candidatos.value = r.resultados
+    estadoTiendas.value = r.tiendas
+  } catch (e) {
+    error.value = mensajeError(e, 'La búsqueda falló.')
+  } finally {
+    buscando.value = false
+  }
+}
+
+async function usarCandidato(c: any) {
+  guardando.value = true
+  try {
+    await $fetch(`/api/productos/${item.producto.id}/precios`, {
+      method: 'POST',
+      body: { tiendaId: c.tiendaId, valor: c.valor, urlOrigen: c.url, origen: 'scraping' }
+    })
+    candidatos.value = null
+    estadoTiendas.value = null
+    emit('cambio')
+  } finally {
+    guardando.value = false
+  }
+}
+</script>
+
+<template>
+  <dialog
+    ref="dialogo"
+    class="modal w-[min(38rem,calc(100vw-2rem))] rounded-[--radius] border border-line bg-surface p-0 text-ink backdrop:bg-black/50"
+    @close="emit('cerrar')"
+    @cancel.prevent="dialogo?.close()"
+  >
+    <div class="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+      <div>
+        <h2 class="text-lg font-medium">{{ item.producto.nombre }}</h2>
+        <p class="text-xs text-ink-muted">
+          {{ item.producto.categoria }} · {{ item.producto.presentacionNombre }}
+        </p>
+      </div>
+      <UiBoton variante="fantasma" tamano="sm" @click="dialogo?.close()">Cerrar</UiBoton>
+    </div>
+
+    <div class="flex flex-col gap-5 px-5 py-4">
+      <!-- De dónde sale la cantidad. El número solo no convence a nadie: puesto
+           como cuenta se puede discutir, y discutirlo es lo que hace que
+           alguien ajuste la ración en vez de sobrescribir la cantidad. -->
+      <section>
+        <h3 class="mb-2 text-2xs tracking-wide text-ink-subtle uppercase">De dónde sale la cantidad</h3>
+        <p class="tabular text-sm">
+          {{ item.producto.racionPorPersonaDia }} {{ item.producto.unidadMedida }} por persona al día
+          <span class="text-ink-subtle">×</span>
+          {{ item.personas }} {{ item.personas === 1 ? 'persona' : 'personas' }}
+          <span class="text-ink-subtle">×</span>
+          {{ diasConsumo }} {{ diasConsumo === 1 ? 'día' : 'días' }}
+          <span class="text-ink-subtle">=</span>
+          <strong>{{ cantidad(item.cantidadSugerida, item.producto.unidadMedida) }}</strong>
+        </p>
+        <p class="mt-1 tabular text-sm">
+          <!-- «que trae cada empaque» y no el nombre de la presentación: ese ya
+               lleva la cantidad dentro y salía «450 g que trae cada crema 450 g» -->
+          entre {{ cantidad(item.producto.presentacionCantidad, item.producto.unidadMedida) }}
+          que trae cada empaque
+          <span class="text-ink-subtle">=</span>
+          <strong>{{ item.unidadesSugeridas }} × {{ item.producto.presentacionNombre }}</strong>
+          <span class="text-2xs text-ink-subtle">· redondeado para arriba, media bolsa no se compra</span>
+        </p>
+        <p v-if="excluidos > 0" class="mt-1.5 text-xs text-ink-muted">
+          Cuenta para {{ item.personas }} de {{ personasTotales }}:
+          {{ item.producto.tipo === 'licor'
+            ? 'los demás no toman'
+            : 'los demás son vegetarianos o veganos y este producto los excluye' }}.
+        </p>
+        <p v-if="item.esOverride" class="mt-1.5 text-xs text-warning-subtle-fg">
+          Vas a comprar {{ item.unidades }} a mano, no las {{ item.unidadesSugeridas }} de la cuenta.
+        </p>
+      </section>
+
+      <section>
+        <div class="mb-2 flex items-center justify-between gap-3">
+          <h3 class="text-2xs tracking-wide text-ink-subtle uppercase">Precio en cada tienda</h3>
+          <UiBoton
+            v-if="hayScraping"
+            variante="fantasma"
+            tamano="sm"
+            :cargando="buscando"
+            @click="buscar"
+          >
+            Buscar en las tiendas
+          </UiBoton>
+        </div>
+
+        <ul class="flex flex-col divide-y divide-[--line] border-y border-line">
+          <li v-for="t in item.porTienda" :key="t.tiendaId" class="flex flex-col gap-2 py-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-sm font-medium" :class="CLASE_TIENDA[tienda(t.tiendaId)?.slug ?? '']">
+                {{ nombreTienda(t.tiendaId) }}
+              </span>
+
+              <div class="flex items-center gap-3">
+                <template v-if="t.precioUnitario !== null">
+                  <span class="tabular text-sm">
+                    {{ pesos(t.total) }}
+                    <span class="text-2xs text-ink-subtle">
+                      {{ pesos(t.precioUnitario) }} c/u · {{ haceCuanto(t.capturadoEn) }}
+                    </span>
+                  </span>
+                  <UiInsignia v-if="t.tiendaId === item.tiendaMasBarataId" tono="exito">
+                    la más barata
+                  </UiInsignia>
+                </template>
+                <span v-else class="text-sm text-ink-subtle">sin precio</span>
+
+                <UiBoton variante="fantasma" tamano="sm" @click="abrirEdicion(t.tiendaId)">
+                  {{ t.precioUnitario === null ? 'Poner' : 'Cambiar' }}
+                </UiBoton>
+              </div>
+            </div>
+
+            <form
+              v-if="editandoTienda === t.tiendaId"
+              class="flex flex-wrap items-end gap-2"
+              @submit.prevent="guardarPrecio"
+            >
+              <UiCampo v-slot="{ id }" :etiqueta="`Precio de una ${item.producto.presentacionNombre}`" class="w-52">
+                <UiEntrada :id="id" v-model="precioNuevo" type="number" min="1" />
+              </UiCampo>
+              <UiBoton type="submit" tamano="sm" :cargando="guardando" :disabled="!precioNuevo">
+                Guardar
+              </UiBoton>
+              <UiBoton variante="fantasma" tamano="sm" @click="editandoTienda = null">Cancelar</UiBoton>
+            </form>
+          </li>
+        </ul>
+
+        <p v-if="error" class="aviso mt-2 rounded-[--radius-sm] border px-3 py-2 text-xs">
+          {{ error }}
+        </p>
+
+        <div v-if="candidatos" class="mt-3">
+          <p v-if="!candidatos.length" class="text-sm text-ink-muted">
+            No encontré este producto en las tiendas que se pueden consultar. Ponle el precio a mano.
+          </p>
+          <ul v-else class="flex flex-col gap-1.5">
+            <li
+              v-for="(c, k) in candidatos"
+              :key="k"
+              class="flex items-center justify-between gap-3 rounded-[--radius-sm] border border-line px-3 py-2"
+            >
+              <div class="min-w-0">
+                <p class="truncate text-sm">{{ c.nombre }}</p>
+                <p class="text-2xs text-ink-subtle">
+                  {{ nombreTienda(c.tiendaId) }} · {{ pesos(c.valor) }}
+                </p>
+              </div>
+              <UiBoton tamano="sm" :cargando="guardando" @click="usarCandidato(c)">Usar</UiBoton>
+            </li>
+          </ul>
+          <p v-if="estadoTiendas?.some((t: any) => t.error)" class="mt-2 text-2xs text-ink-subtle">
+            {{ estadoTiendas.filter((t: any) => t.error).map((t: any) => `${nombreTienda(t.tiendaId)}: ${t.error}`).join(' · ') }}
+          </p>
+        </div>
+      </section>
+    </div>
+  </dialog>
+</template>

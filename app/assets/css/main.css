@@ -455,3 +455,61 @@ h3 {
     animation: destello-fila var(--dur-slow) linear;
   }
 }
+
+/* ─── Modal ───────────────────────────────────────────────────────────────
+   <dialog> nativo: se lleva el foco, cierra con Escape y escapa de cualquier
+   contenedor con overflow, que es lo que rompe a los popups metidos dentro de
+   una tabla con scroll.
+
+   Entra desde 0.97 y no desde cero: nada en el mundo real aparece de la nada.
+   `allow-discrete` es lo que permite animar la salida de un elemento que pasa a
+   display:none. */
+dialog.modal {
+  margin: auto;
+  max-height: min(85vh, 44rem);
+  overflow-y: auto;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out),
+    overlay var(--dur) allow-discrete,
+    display var(--dur) allow-discrete;
+}
+
+dialog.modal:not([open]) {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+@starting-style {
+  dialog.modal[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+dialog.modal::backdrop {
+  opacity: 1;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    overlay var(--dur) allow-discrete,
+    display var(--dur) allow-discrete;
+}
+
+dialog.modal:not([open])::backdrop {
+  opacity: 0;
+}
+
+@starting-style {
+  dialog.modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.modal,
+  dialog.modal:not([open]) {
+    transform: none;
+  }
+}

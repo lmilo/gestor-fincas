@@ -5,6 +5,21 @@ const paseoId = computed(() => Number(ruta.params.id))
 const { data: candidatas, refresh } = await useFetch(() => `/api/paseos/${paseoId.value}/fincas`)
 const { data: catalogo, refresh: refrescarCatalogo } = await useFetch('/api/fincas')
 
+// El costo de la finca elegida sale del servidor: normaliza las cotizadas por
+// noche contra las noches del paseo, y esa cuenta no se duplica aquí
+const { data: liq, refresh: refrescarLiq } = await useFetch(
+  () => `/api/paseos/${paseoId.value}/liquidacion`,
+  { key: `liquidacion-${ruta.params.id}` }
+)
+
+async function guardarPresupuesto(monto: number) {
+  await $fetch(`/api/paseos/${paseoId.value}`, {
+    method: 'PATCH',
+    body: { presupuestoFinca: monto }
+  })
+  await Promise.all([refrescarLiq(), refrescarPaseo(paseoId.value)])
+}
+
 const agregando = ref(false)
 const creandoNueva = ref(false)
 const guardando = ref(false)
@@ -81,18 +96,34 @@ async function quitar(candidataId: number) {
   await recargar()
 }
 
-/** La más barata por persona, entre las que siguen vivas */
-const mejorPorPersona = computed(() => {
+/** El techo puesto, si hay: cero significa «sin presupuesto» */
+const techoFinca = computed(() => liq.value?.presupuestos.finca.presupuesto || null)
+
+/** La más barata entre los confirmados, que es con la que se decide */
+const mejorPorConfirmado = computed(() => {
   const vivas = (candidatas.value ?? []).filter(
-    (c) => c.estado !== 'descartada' && c.valorPorPersona !== null
+    (c) => c.estado !== 'descartada' && c.valorPorConfirmado !== null
   )
   if (!vivas.length) return null
-  return Math.min(...vivas.map((c) => c.valorPorPersona!))
+  return Math.min(...vivas.map((c) => c.valorPorConfirmado!))
 })
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
+    <PanelPresupuesto
+      v-if="liq"
+      :presupuesto="liq.presupuestos.finca"
+      nombre="la finca"
+      etiqueta-gastado="La elegida cuesta"
+      etiqueta-proyectado=""
+      :nota="liq.finca ? liq.finca.nombre : 'todavía no hay elegida'"
+      aviso-excedido="La finca que quedó elegida se pasa de lo que pensaban poner."
+      aviso-se-va-a-pasar="La elegida se pasa por"
+      ayuda-sin-presupuesto="Ponle un techo y te decimos qué candidatas caben en él."
+      @guardar="guardarPresupuesto"
+    />
+
     <div class="flex flex-wrap items-center justify-between gap-3">
       <p class="text-sm text-ink-muted">
         Anota las opciones que estén sonando y compará capacidad contra precio.
@@ -171,7 +202,8 @@ const mejorPorPersona = computed(() => {
             <th class="px-4 py-2.5 text-left font-medium">Finca</th>
             <th class="px-4 py-2.5 text-right font-medium">Cupo</th>
             <th class="px-4 py-2.5 text-right font-medium">Valor total</th>
-            <th class="px-4 py-2.5 text-right font-medium">Por persona</th>
+            <th class="px-4 py-2.5 text-right font-medium">Si se llena</th>
+            <th class="px-4 py-2.5 text-right font-medium">Con los que van</th>
             <th class="px-4 py-2.5 text-left font-medium">Estado</th>
             <th class="px-4 py-2.5 text-right font-medium">Acciones</th>
           </tr>
@@ -198,16 +230,36 @@ const mejorPorPersona = computed(() => {
               <div v-if="c.modalidadValor === 'por_noche'" class="text-2xs text-ink-subtle">
                 {{ pesos(c.valorNegociado ?? c.valor) }}/noche
               </div>
+              <!-- Con un techo puesto, ver de una cuáles no caben ahorra el
+                   trabajo de comparar a mano contra el presupuesto -->
+              <div
+                v-if="techoFinca && c.valorTotal > techoFinca"
+                class="text-2xs text-warning-subtle-fg"
+              >
+                {{ pesos(c.valorTotal - techoFinca) }} sobre el presupuesto
+              </div>
+            </td>
+            <!-- Dos divisiones distintas: entre el cupo dice si la finca es cara
+                 o barata, entre los confirmados dice lo que pone cada uno hoy.
+                 Se resalta la segunda porque es con la que se decide. -->
+            <td class="tabular px-4 py-2.5 text-right text-ink-muted">
+              {{ pesos(c.valorPorPersona) }}
             </td>
             <td
               class="tabular px-4 py-2.5 text-right"
               :class="
-                c.valorPorPersona === mejorPorPersona && c.estado !== 'descartada'
+                c.valorPorConfirmado !== null && c.valorPorConfirmado === mejorPorConfirmado && c.estado !== 'descartada'
                   ? 'bg-primary-subtle font-semibold text-primary-subtle-fg'
                   : ''
               "
             >
-              {{ pesos(c.valorPorPersona) }}
+              <template v-if="c.valorPorConfirmado !== null">
+                {{ pesos(c.valorPorConfirmado) }}
+                <div v-if="c.confirmados > c.capacidadPersonas" class="text-2xs text-warning-subtle-fg">
+                  no caben: {{ c.confirmados }} en {{ c.capacidadPersonas }} cupos
+                </div>
+              </template>
+              <span v-else class="text-2xs text-ink-subtle">nadie confirmado</span>
             </td>
             <td class="px-4 py-2.5">
               <UiInsignia :tono="TONO_CANDIDATA[c.estado]">{{ ESTADO_CANDIDATA[c.estado] }}</UiInsignia>

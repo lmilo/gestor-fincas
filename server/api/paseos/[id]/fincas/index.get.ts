@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, count, eq } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
   const paseoId = idDeRuta(event)
@@ -30,6 +30,14 @@ export default defineEventHandler(async (event) => {
 
   const nochesPaseo = noches(paseo.fechaInicio, paseo.fechaFin)
 
+  // Cuanta gente va de verdad. El valor entre la capacidad dice si la finca es
+  // cara o barata; el valor entre los confirmados dice lo que le toca poner a
+  // cada uno, que es la cifra con la que se decide.
+  const [{ confirmados = 0 } = {}] = await db
+    .select({ confirmados: count(huespedes.id) })
+    .from(huespedes)
+    .where(and(eq(huespedes.paseoId, paseoId), eq(huespedes.estado, 'confirmado')))
+
   return filas.map((f) => {
     const base = f.valorNegociado ?? f.valor
     // Se normaliza a total para poder comparar peras con peras: una finca
@@ -38,7 +46,10 @@ export default defineEventHandler(async (event) => {
     return {
       ...f,
       valorTotal,
-      valorPorPersona: f.capacidadPersonas > 0 ? Math.round(valorTotal / f.capacidadPersonas) : null
+      valorPorPersona: f.capacidadPersonas > 0 ? Math.round(valorTotal / f.capacidadPersonas) : null,
+      /** Entre los confirmados, no entre el cupo: lo que cada uno pondria hoy */
+      valorPorConfirmado: confirmados > 0 ? Math.round(valorTotal / confirmados) : null,
+      confirmados
     }
   })
 })

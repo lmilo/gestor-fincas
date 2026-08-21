@@ -37,6 +37,8 @@ export const paseoActualizar = z
     prorrateoLicor: z.enum(['todos', 'solo_bebedores']).optional(),
     presupuestoMercado: montoPesos.optional(),
     presupuestoLicor: montoPesos.optional(),
+    presupuestoTransporte: montoPesos.optional(),
+    presupuestoFinca: montoPesos.optional(),
     notas: z.string().trim().max(2000).nullish()
   })
   .refine((d) => !d.fechaInicio || !d.fechaFin || d.fechaFin >= d.fechaInicio, {

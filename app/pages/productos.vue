@@ -26,6 +26,63 @@ const vacio = () => ({
 })
 const form = reactive(vacio())
 
+/**
+ * Si la persona ya escribio una racion, la sugerencia no se la pisa.
+ *
+ * Se vuelve a false al abrir el formulario limpio, no al guardar: el que crea
+ * tres productos seguidos de la misma categoria espera que el tercero siga
+ * proponiendole el valor.
+ */
+const racionTocada = ref(false)
+
+/** Las categorias que ya existen, para no acabar con «Proteinas» y «Proteínas» */
+const categoriasUsadas = computed(() =>
+  [...new Set((todos.value ?? []).map((p) => p.categoria))].sort((a, b) => a.localeCompare(b, 'es'))
+)
+
+function mediana(valores: number[]) {
+  const orden = [...valores].sort((a, b) => a - b)
+  const medio = Math.floor(orden.length / 2)
+  return orden.length % 2 ? orden[medio]! : (orden[medio - 1]! + orden[medio]!) / 2
+}
+
+/**
+ * Que racion proponer para la combinacion que se esta escribiendo.
+ *
+ * Sale de la mediana de lo que ya hay en el catalogo, no de una tabla escrita a
+ * mano: el catalogo lleva las raciones que este grupo ya ajusto, y una tabla
+ * fija se queda vieja en cuanto alguien cambia una. Mediana y no promedio
+ * porque hay valores sueltos —un mezclador de 1000 g por persona— que
+ * arrastrarian el promedio de su categoria.
+ */
+const racionSugerida = computed(() => {
+  const cat = form.categoria.trim().toLowerCase()
+  if (!cat) return null
+
+  const delCatalogo = (todos.value ?? []).filter(
+    (p) => p.categoria.toLowerCase() === cat && p.id !== editando.value
+  )
+  if (!delCatalogo.length) return null
+
+  // Primero la misma unidad: 200 g de carne y 2 unidades de chorizo son
+  // Proteínas las dos, y mezclarlas no dice nada
+  const mismaUnidad = delCatalogo.filter((p) => p.unidadMedida === form.unidadMedida)
+  if (!mismaUnidad.length) return null
+
+  return {
+    valor: mediana(mismaUnidad.map((p) => p.racionPorPersonaDia)),
+    cuantos: mismaUnidad.length,
+    categoria: mismaUnidad[0]!.categoria
+  }
+})
+
+// Prellenar mientras no la hayan tocado. En edición nunca: ahí el valor
+// guardado es una decisión que alguien tomó, no un campo en blanco.
+watch(racionSugerida, (s) => {
+  if (!s || racionTocada.value || editando.value) return
+  form.racionPorPersonaDia = s.valor
+})
+
 const porCategoria = computed(() => {
   const g = new Map<string, NonNullable<typeof lista.value>>()
   for (const p of lista.value ?? []) {
@@ -132,7 +189,7 @@ async function guardarPrecio() {
         </div>
         <UiBoton
           v-if="vista === 'productos'"
-          @click="creando = !creando; editando = null; Object.assign(form, vacio())"
+          @click="creando = !creando; editando = null; racionTocada = false; Object.assign(form, vacio())"
         >
           {{ creando ? 'Cancelar' : 'Nuevo producto' }}
         </UiBoton>
@@ -148,7 +205,10 @@ async function guardarPrecio() {
           <UiEntrada :id="id" v-model="form.nombre" :invalido="invalido" />
         </UiCampo>
         <UiCampo v-slot="{ id }" etiqueta="Categoría" requerido>
-          <UiEntrada :id="id" v-model="form.categoria" placeholder="Proteínas" />
+          <UiEntrada :id="id" v-model="form.categoria" placeholder="Proteínas" lista="categorias-usadas" />
+          <datalist id="categorias-usadas">
+            <option v-for="c in categoriasUsadas" :key="c" :value="c" />
+          </datalist>
         </UiCampo>
         <UiCampo v-slot="{ id }" etiqueta="Unidad">
           <UiSelect :id="id" v-model="form.unidadMedida">
@@ -169,7 +229,33 @@ async function guardarPrecio() {
           :error="errores.racionPorPersonaDia"
           requerido
         >
-          <UiEntrada :id="id" v-model="form.racionPorPersonaDia" :invalido="invalido" type="number" step="0.001" min="0" />
+          <UiEntrada
+            :id="id"
+            v-model="form.racionPorPersonaDia"
+            :invalido="invalido"
+            type="number"
+            step="0.001"
+            min="0"
+            @input="racionTocada = true"
+          />
+          <p v-if="racionSugerida && !editando" class="mt-1 text-2xs text-ink-subtle">
+            <template v-if="racionTocada">
+              En {{ racionSugerida.categoria }} lo típico son
+              {{ racionSugerida.valor }} {{ form.unidadMedida }}
+              <button
+                type="button"
+                class="text-primary hover:underline"
+                @click="form.racionPorPersonaDia = racionSugerida.valor; racionTocada = false"
+              >
+                usar ese
+              </button>
+            </template>
+            <template v-else>
+              Sugerido por {{ racionSugerida.cuantos }}
+              {{ racionSugerida.cuantos === 1 ? 'producto' : 'productos' }} de
+              {{ racionSugerida.categoria }} en {{ form.unidadMedida }}
+            </template>
+          </p>
         </UiCampo>
         <UiCampo v-slot="{ id }" etiqueta="Cuánto trae el empaque" requerido>
           <UiEntrada :id="id" v-model="form.presentacionCantidad" type="number" step="0.001" min="0" />

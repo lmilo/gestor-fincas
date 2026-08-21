@@ -281,6 +281,49 @@ describe('un paseo completo', () => {
     expect(liq.lineas.find((l: any) => l.huespedId === aMano.id).pagoRealizado).toBe(true)
   })
 
+  it('los cuatro presupuestos se evalúan contra lo que va costando cada sección', async () => {
+    await api(`/api/paseos/${datos.paseo.id}`, {
+      method: 'PATCH',
+      body: { presupuestoMercado: 500_000, presupuestoTransporte: 100_000 }
+    })
+
+    const liq = await api(`/api/paseos/${datos.paseo.id}/liquidacion`)
+
+    expect(liq.presupuestos.mercado.presupuesto).toBe(500_000)
+    expect(liq.presupuestos.transporte.presupuesto).toBe(100_000)
+    // Transporte no tiene proyección: lo anotado es lo que cuesta
+    expect(liq.presupuestos.transporte.proyectado).toBe(liq.costos.transporte)
+    expect(liq.presupuestos.transporte.gastado).toBe(liq.costos.transporte)
+
+    // Sin techo puesto no se avisa nada, y eso no es lo mismo que un techo en cero
+    expect(liq.presupuestos.licor.estado).toBe('sin_presupuesto')
+    expect(liq.presupuestos.finca.estado).toBe('sin_presupuesto')
+
+    // Un techo por debajo del costo se marca excedido
+    await api(`/api/paseos/${datos.paseo.id}`, {
+      method: 'PATCH',
+      body: { presupuestoTransporte: 1 }
+    })
+    const apretado = await api(`/api/paseos/${datos.paseo.id}/liquidacion`)
+    if (apretado.costos.transporte > 1) {
+      expect(apretado.presupuestos.transporte.estado).toBe('excedido')
+      expect(apretado.presupuestos.transporte.disponible).toBe(1 - apretado.costos.transporte)
+    }
+  })
+
+  it('las fincas candidatas se dividen entre el cupo y entre los confirmados', async () => {
+    const candidatas = await api(`/api/paseos/${datos.paseo.id}/fincas`)
+    expect(candidatas.length).toBeGreaterThan(0)
+
+    const c = candidatas[0]
+    const liq = await api(`/api/paseos/${datos.paseo.id}/liquidacion`)
+
+    expect(c.confirmados).toBe(liq.confirmados)
+    expect(c.valorPorPersona).toBe(Math.round(c.valorTotal / c.capacidadPersonas))
+    // La cifra con la que se decide: entre los que de verdad van
+    expect(c.valorPorConfirmado).toBe(Math.round(c.valorTotal / liq.confirmados))
+  })
+
   it('un producto no se puede meter dos veces en la misma lista', async () => {
     await expect(
       api(`/api/paseos/${datos.paseo.id}/items`, {

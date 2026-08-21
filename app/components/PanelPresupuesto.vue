@@ -11,7 +11,22 @@
  * distintas: uno llega a tiempo de quitar algo del carrito, el otro ya es un
  * hecho.
  */
-const { presupuesto, tipo, itemsComprados, itemsTotal } = defineProps<{
+/**
+ * Sirve para mercado, licor, transporte y finca: lo que cambia entre ellos es el
+ * vocabulario, no la aritmetica. Las etiquetas entran por props en vez de estar
+ * escritas adentro, porque "toda la lista costaria" no significa nada hablando
+ * de una finca.
+ */
+const {
+  presupuesto,
+  nombre,
+  etiquetaGastado = 'Llevas comprado',
+  etiquetaProyectado = 'Toda la lista costaría',
+  nota,
+  avisoExcedido,
+  avisoSeVaAPasar,
+  ayudaSinPresupuesto
+} = defineProps<{
   presupuesto: {
     presupuesto: number
     gastado: number
@@ -19,15 +34,29 @@ const { presupuesto, tipo, itemsComprados, itemsTotal } = defineProps<{
     disponible: number
     estado: 'sin_presupuesto' | 'holgado' | 'ajustado' | 'se_va_a_pasar' | 'excedido'
   }
-  tipo: 'mercado' | 'licor'
-  itemsComprados: number
-  itemsTotal: number
+  /** Como se lee en «Presupuesto de ___»: mercado, licor, transporte, la finca */
+  nombre: string
+  etiquetaGastado?: string
+  etiquetaProyectado?: string
+  /** Contexto al lado de lo gastado: «3 de 56 productos» */
+  nota?: string
+  avisoExcedido?: string
+  avisoSeVaAPasar?: string
+  ayudaSinPresupuesto?: string
 }>()
 const emit = defineEmits<{ guardar: [number] }>()
 
 const editando = ref(false)
 const valor = ref(String(presupuesto.presupuesto || ''))
 const guardando = ref(false)
+const campo = useTemplateRef<{ $el: HTMLInputElement }>('campo')
+
+watch(editando, async (abierto) => {
+  if (!abierto) return
+  await nextTick()
+  campo.value?.$el?.focus()
+  campo.value?.$el?.select()
+})
 
 watch(
   () => presupuesto.presupuesto,
@@ -67,7 +96,6 @@ const TONO = {
 } as const
 
 const tono = computed(() => TONO[presupuesto.estado])
-const nombre = computed(() => (tipo === 'licor' ? 'licor' : 'mercado'))
 </script>
 
 <template>
@@ -77,8 +105,18 @@ const nombre = computed(() => (tipo === 'licor' ? 'licor' : 'mercado'))
         <div>
           <p class="text-xs text-ink-muted">Presupuesto de {{ nombre }}</p>
 
+          <!-- Con foco de una: se hace clic en «Poner un presupuesto» para
+               escribir un numero, y pedir un segundo clic en el campo es
+               obligar a la persona a repetir lo que ya dijo. -->
           <form v-if="editando" class="mt-1 flex items-center gap-2" @submit.prevent="guardar">
-            <UiEntrada v-model="valor" type="number" min="0" class="!h-9 w-36" />
+            <UiEntrada
+              ref="campo"
+              v-model="valor"
+              type="number"
+              min="0"
+              class="!h-9 w-36"
+              @keyup.escape="editando = false"
+            />
             <UiBoton type="submit" tamano="sm" :cargando="guardando">Guardar</UiBoton>
             <UiBoton variante="fantasma" tamano="sm" @click="editando = false">Cancelar</UiBoton>
           </form>
@@ -121,14 +159,14 @@ const nombre = computed(() => (tipo === 'licor' ? 'licor' : 'mercado'))
 
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs">
           <p>
-            <span class="text-ink-muted">Llevas comprado</span>
+            <span class="text-ink-muted">{{ etiquetaGastado }}</span>
             <span class="cifra ml-1.5">{{ pesos(presupuesto.gastado) }}</span>
-            <span class="ml-1 text-ink-subtle">
-              · {{ itemsComprados }} de {{ itemsTotal }} productos
-            </span>
+            <span v-if="nota" class="ml-1 text-ink-subtle">· {{ nota }}</span>
           </p>
-          <p>
-            <span class="text-ink-muted">Toda la lista costaría</span>
+          <!-- Sin proyeccion cuando lo gastado ya es todo: repetir el mismo
+               numero con otro nombre no informa, confunde. -->
+          <p v-if="etiquetaProyectado">
+            <span class="text-ink-muted">{{ etiquetaProyectado }}</span>
             <span class="cifra ml-1.5">{{ pesos(presupuesto.proyectado) }}</span>
           </p>
         </div>
@@ -138,23 +176,32 @@ const nombre = computed(() => (tipo === 'licor' ? 'licor' : 'mercado'))
           class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs"
         >
           <strong>Ya te pasaste del presupuesto</strong> de {{ nombre }} por
-          {{ pesos(-presupuesto.disponible) }}. Lo que falta por comprar suma
-          {{ pesos(presupuesto.proyectado - presupuesto.gastado) }} más.
+          {{ pesos(-presupuesto.disponible) }}.
+          <template v-if="avisoExcedido">{{ avisoExcedido }}</template>
+          <template v-else>
+            Lo que falta por comprar suma
+            {{ pesos(presupuesto.proyectado - presupuesto.gastado) }} más.
+          </template>
         </p>
 
         <p
           v-else-if="presupuesto.estado === 'se_va_a_pasar'"
           class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs"
         >
-          Vas bien, pero <strong>si compras toda la lista te pasas</strong> por
-          {{ pesos(presupuesto.proyectado - presupuesto.presupuesto) }}. Todavía hay tiempo de
-          quitar algo o bajar cantidades.
+          <template v-if="avisoSeVaAPasar">
+            {{ avisoSeVaAPasar }}
+            <strong>{{ pesos(presupuesto.proyectado - presupuesto.presupuesto) }}</strong> de más.
+          </template>
+          <template v-else>
+            Vas bien, pero <strong>si compras toda la lista te pasas</strong> por
+            {{ pesos(presupuesto.proyectado - presupuesto.presupuesto) }}. Todavía hay tiempo de
+            quitar algo o bajar cantidades.
+          </template>
         </p>
       </template>
 
       <p v-else class="text-xs text-ink-subtle">
-        Sin presupuesto no avisamos nada. Ponle uno y te decimos cuánto llevas gastado a medida que
-        marcas lo comprado.
+        {{ ayudaSinPresupuesto ?? 'Sin presupuesto no avisamos nada. Ponle uno y te decimos cuánto llevas gastado a medida que marcas lo comprado.' }}
       </p>
     </div>
   </UiTarjeta>

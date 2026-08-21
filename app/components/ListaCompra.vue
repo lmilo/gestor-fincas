@@ -44,12 +44,21 @@ const { destellar, clase: claseDestello } = useDestello()
 const agregando = ref(false)
 const seleccionado = ref<number | null>(null)
 const ocupado = ref(false)
-const capturando = ref<{ itemId: number; productoId: number; tiendaId: number } | null>(null)
-const precioNuevo = ref<number | null>(null)
-const buscandoPrecios = ref<number | null>(null)
-const candidatos = ref<any[] | null>(null)
-const estadoTiendas = ref<any[] | null>(null)
 const verHistorial = ref<{ id: number; nombre: string } | null>(null)
+
+/** Qué producto tiene el modal de detalles abierto */
+const verDetalle = ref<number | null>(null)
+
+/**
+ * Precio que se está escribiendo dentro de la tabla, por celda.
+ *
+ * El formulario vivia en una tarjeta al final de la pagina: con sesenta
+ * productos habia que bajar hasta el fondo para escribir un numero que se ve
+ * arriba, y volver a buscar la fila. Se escribe donde se lee.
+ */
+const precioEnCelda = ref<{ itemId: number; productoId: number; tiendaId: number } | null>(null)
+const precioNuevo = ref<number | null>(null)
+const guardandoPrecio = ref(false)
 
 /**
  * Lo que la persona está escribiendo ahora mismo, por item.
@@ -166,38 +175,31 @@ async function quitar(itemId: number) {
   await refresh()
 }
 
-async function guardarPrecio() {
-  if (!capturando.value || !precioNuevo.value) return
-  await $fetch(`/api/productos/${capturando.value.productoId}/precios`, {
-    method: 'POST',
-    body: { tiendaId: capturando.value.tiendaId, valor: precioNuevo.value, origen: 'manual' }
-  })
-  capturando.value = null
-  precioNuevo.value = null
-  await refresh()
+function editarPrecio(item: any, tiendaId: number, actual: number | null) {
+  precioEnCelda.value = { itemId: item.itemId, productoId: item.producto.id, tiendaId }
+  precioNuevo.value = actual
 }
 
-async function buscarPrecios(productoId: number) {
-  buscandoPrecios.value = productoId
-  candidatos.value = null
+async function guardarPrecio() {
+  if (!precioEnCelda.value || !precioNuevo.value) return
+  guardandoPrecio.value = true
   try {
-    const r = await $fetch<any>(`/api/productos/${productoId}/buscar-precios`, { method: 'POST' })
-    candidatos.value = r.resultados
-    estadoTiendas.value = r.tiendas
+    await $fetch(`/api/productos/${precioEnCelda.value.productoId}/precios`, {
+      method: 'POST',
+      body: { tiendaId: precioEnCelda.value.tiendaId, valor: precioNuevo.value, origen: 'manual' }
+    })
+    precioEnCelda.value = null
+    precioNuevo.value = null
+    await refresh()
   } finally {
-    buscandoPrecios.value = null
+    guardandoPrecio.value = false
   }
 }
 
-async function confirmarCandidato(productoId: number, c: any) {
-  await $fetch(`/api/productos/${productoId}/precios`, {
-    method: 'POST',
-    body: { tiendaId: c.tiendaId, valor: c.valor, urlOrigen: c.url, origen: 'scraping' }
-  })
-  candidatos.value = null
-  estadoTiendas.value = null
-  await refresh()
-}
+/** El item que tiene el modal abierto, ya resuelto contra la lista fresca */
+const detalleAbierto = computed(
+  () => lista.value?.items.find((i) => i.itemId === verDetalle.value) ?? null
+)
 
 const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
 </script>
@@ -231,9 +233,8 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
 
     <PanelPresupuesto
       :presupuesto="lista.presupuesto"
-      :tipo="tipo"
-      :items-comprados="lista.itemsComprados"
-      :items-total="lista.items.length"
+      :nombre="tipo === 'licor' ? 'licor' : 'mercado'"
+      :nota="`${lista.itemsComprados} de ${lista.items.length} productos`"
       @guardar="guardarPresupuesto"
     />
 
@@ -252,45 +253,6 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
         </UiCampo>
         <UiBoton type="submit" :disabled="!seleccionado" :cargando="ocupado">Agregar</UiBoton>
       </form>
-    </UiTarjeta>
-
-    <UiTarjeta v-if="candidatos" titulo="Resultados de la búsqueda">
-      <p class="mb-3 text-xs text-ink-muted">
-        Elige el que corresponda de verdad a tu producto. No se guarda nada hasta que confirmes.
-      </p>
-
-      <!-- Qué pasó con cada tienda. Sin esto, que D1 y Ara no aparezcan se lee
-           como una búsqueda fallida en vez de lo que es: no publican precios. -->
-      <ul v-if="estadoTiendas" class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-2xs">
-        <li v-for="t in estadoTiendas" :key="t.tiendaId" class="flex items-center gap-1.5">
-          <span class="font-medium">{{ t.tienda }}</span>
-          <span v-if="t.estado === 'ok'" class="text-ink-muted">
-            {{ t.encontrados }} {{ t.encontrados === 1 ? 'resultado' : 'resultados' }}
-          </span>
-          <span v-else class="text-warning-subtle-fg">{{ t.motivo ?? 'sin proveedor' }}</span>
-        </li>
-      </ul>
-
-      <div v-if="!candidatos.length" class="text-sm text-ink-muted">
-        Ninguna tienda devolvió resultados. Captura los precios a mano.
-      </div>
-      <ul v-else class="flex flex-col gap-2">
-        <li
-          v-for="(c, k) in candidatos"
-          :key="k"
-          class="flex flex-wrap items-center gap-3 rounded-[--radius-sm] border border-line px-3 py-2"
-        >
-          <UiInsignia>{{ tiendaNombre(c.tiendaId) }}</UiInsignia>
-          <span class="flex-1 text-sm">{{ c.nombre }}</span>
-          <span class="tabular text-sm font-medium">{{ pesos(c.valor) }}</span>
-          <UiBoton tamano="sm" @click="confirmarCandidato(c.productoId, c)">Es este</UiBoton>
-        </li>
-      </ul>
-      <div class="mt-3">
-        <UiBoton variante="fantasma" tamano="sm" @click="candidatos = null; estadoTiendas = null">
-          Cerrar
-        </UiBoton>
-      </div>
     </UiTarjeta>
 
     <UiTarjeta sin-relleno>
@@ -394,8 +356,36 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
                   : ''
               "
             >
-              <template v-if="t.total !== null">
-                {{ pesos(t.total) }}
+              <!-- Escribir el precio donde se lee. Enter guarda, Escape cancela:
+                   estando en el supermercado con una mano en el carrito, un
+                   formulario aparte al final de la pagina no se usa. -->
+              <form
+                v-if="precioEnCelda?.itemId === i.itemId && precioEnCelda?.tiendaId === t.tiendaId"
+                class="flex items-center justify-end gap-1"
+                @submit.prevent="guardarPrecio"
+              >
+                <input
+                  v-model="precioNuevo"
+                  type="number"
+                  min="1"
+                  inputmode="numeric"
+                  autofocus
+                  class="campo tabular h-8 w-24 rounded-[--radius-sm] border border-primary bg-surface px-2 text-right text-sm text-ink focus:outline-none focus:ring-3 focus:ring-primary/20"
+                  :aria-label="`Precio de ${i.producto.nombre} en ${tiendaNombre(t.tiendaId)}`"
+                  @keyup.escape="precioEnCelda = null"
+                  @blur="guardarPrecio()"
+                >
+              </form>
+
+              <template v-else-if="t.total !== null">
+                <button
+                  type="button"
+                  class="tabular hover:underline"
+                  title="Cambiar este precio"
+                  @click="editarPrecio(i, t.tiendaId, t.precioUnitario)"
+                >
+                  {{ pesos(t.total) }}
+                </button>
                 <button
                   type="button"
                   class="text-2xs hover:underline"
@@ -410,7 +400,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
                 v-else
                 type="button"
                 class="text-ink-subtle hover:text-primary hover:underline"
-                @click="capturando = { itemId: i.itemId, productoId: i.producto.id, tiendaId: t.tiendaId }; precioNuevo = null"
+                @click="editarPrecio(i, t.tiendaId, null)"
               >
                 — poner
               </button>
@@ -428,13 +418,8 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
 
             <td class="px-4 py-2">
               <div class="flex justify-end gap-1">
-                <UiBoton
-                  variante="fantasma"
-                  tamano="sm"
-                  :cargando="buscandoPrecios === i.producto.id"
-                  @click="buscarPrecios(i.producto.id)"
-                >
-                  Buscar
+                <UiBoton variante="fantasma" tamano="sm" @click="verDetalle = i.itemId">
+                  Detalles
                 </UiBoton>
                 <UiBoton
                   variante="fantasma"
@@ -468,6 +453,17 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
       </UiTabla>
     </UiTarjeta>
 
+    <DetalleProducto
+      v-if="detalleAbierto"
+      :key="detalleAbierto.itemId"
+      :item="detalleAbierto"
+      :tiendas="lista.tiendas"
+      :dias-consumo="lista.diasConsumo"
+      :personas-totales="personas"
+      @cambio="refresh()"
+      @cerrar="verDetalle = null"
+    />
+
     <HistorialPrecios
       v-if="verHistorial"
       :producto-id="verHistorial.id"
@@ -475,20 +471,6 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
       @cerrar="verHistorial = null"
       @cambio="refresh()"
     />
-
-    <UiTarjeta v-if="capturando" titulo="Poner precio a mano">
-      <form class="flex flex-wrap items-end gap-3" @submit.prevent="guardarPrecio">
-        <p class="w-full text-sm text-ink-muted">
-          {{ tiendaNombre(capturando.tiendaId) }} · precio de una
-          {{ lista.items.find((i) => i.itemId === capturando!.itemId)?.producto.presentacionNombre }}
-        </p>
-        <UiCampo v-slot="{ id }" etiqueta="Precio" class="w-40">
-          <UiEntrada :id="id" v-model="precioNuevo" type="number" min="1" />
-        </UiCampo>
-        <UiBoton type="submit" :disabled="!precioNuevo">Guardar</UiBoton>
-        <UiBoton variante="fantasma" @click="capturando = null">Cancelar</UiBoton>
-      </form>
-    </UiTarjeta>
 
     <BandaBalance
       v-if="lista.items.length"

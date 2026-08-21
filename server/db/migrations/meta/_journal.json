@@ -29,6 +29,13 @@
       "when": 1787326397514,
       "tag": "0003_magenta_rogue",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1787347740033,
+      "tag": "0004_kind_morlocks",
+      "breakpoints": true
     }
   ]
 }

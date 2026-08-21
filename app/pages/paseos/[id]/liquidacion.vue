@@ -30,8 +30,46 @@ async function marcarPago(huespedId: number, pagoRealizado: boolean) {
   destellar(huespedId)
 }
 
+/**
+ * Marcado como saldado pero con saldo pendiente.
+ *
+ * Pasa cuando la cuota sube despues de que alguien quedo al dia: entra un precio
+ * nuevo, se confirma otro huesped, cambia la finca. La marca se sincroniza al
+ * mover un abono y no en cada lectura —un GET no deberia escribir, y esta
+ * pantalla se refresca cada quince segundos— asi que se dice en pantalla en vez
+ * de dejar dos cifras contradiciendose en la misma fila.
+ */
+const cuotaSubio = (l: { pagoRealizado: boolean; saldo: number }) =>
+  l.pagoRealizado && l.saldo > 0
+
 const residuoDe = (huespedId: number) =>
   (liq.value?.residuos ?? []).filter((r) => r.huespedId === huespedId)
+
+/**
+ * Lo que saldria por persona si todo costara exactamente lo presupuestado.
+ *
+ * Es una referencia y se dice que lo es: la cuota que se cobra sale del gasto
+ * real. Cobrar sobre el presupuesto deja la plata mal repartida en las dos
+ * direcciones —si se gasta menos alguien se queda con plata ajena, si se gasta
+ * mas falta y hay que volver a pedir— y el presupuesto esta para avisar, no
+ * para cobrar.
+ */
+const estimadoPorPresupuesto = computed(() => {
+  const p = liq.value?.presupuestos
+  if (!p || !liq.value?.confirmados) return null
+
+  const puestos = [p.finca, p.mercado, p.licor, p.transporte].filter((x) => x.presupuesto > 0)
+  if (!puestos.length) return null
+
+  const total = puestos.reduce((a, x) => a + x.presupuesto, 0)
+  return {
+    total,
+    porPersona: Math.round(total / liq.value.confirmados),
+    // Con secciones sin techo, el estimado no cubre el paseo completo
+    secciones: puestos.length,
+    completo: puestos.length === 4
+  }
+})
 </script>
 
 <template>
@@ -86,6 +124,24 @@ const residuoDe = (huespedId: number) =>
           {{ liq.balance.alDia }} de {{ liq.lineas.length }} al día
         </p>
       </div>
+
+      <div v-if="estimadoPorPresupuesto" class="mt-2 border-t border-line pt-2 text-xs">
+        <p class="text-ink-muted">
+          <span class="tracking-wide text-ink-subtle uppercase">Estimado</span>
+          Si todo costara lo presupuestado
+          <span class="cifra mx-1 text-ink">{{ pesos(estimadoPorPresupuesto.total) }}</span>
+          serían
+          <span class="cifra mx-1 text-ink">{{ pesos(estimadoPorPresupuesto.porPersona) }}</span>
+          por persona.
+          <template v-if="!estimadoPorPresupuesto.completo">
+            Va sobre {{ estimadoPorPresupuesto.secciones }} de las 4 secciones: las que no tienen
+            techo puesto no entran.
+          </template>
+          <span class="text-ink-subtle">
+            Lo que se cobra sigue siendo el gasto real, no esta cuenta.
+          </span>
+        </p>
+      </div>
     </BandaBalance>
 
     <UiTarjeta sin-relleno>
@@ -136,7 +192,9 @@ const residuoDe = (huespedId: number) =>
                   :aria-label="`Marcar la cuenta de ${l.nombre} como saldada`"
                   @change="marcarPago(l.huespedId, ($event.target as HTMLInputElement).checked)"
                 >
-                Saldado
+                <span :class="cuotaSubio(l) ? 'text-warning-subtle-fg' : ''">
+                  {{ cuotaSubio(l) ? 'subió la cuota' : 'Saldado' }}
+                </span>
               </label>
             </div>
 
@@ -256,6 +314,9 @@ const residuoDe = (huespedId: number) =>
                 :aria-label="`Marcar la cuenta de ${l.nombre} como saldada`"
                 @change="marcarPago(l.huespedId, ($event.target as HTMLInputElement).checked)"
               >
+              <div v-if="cuotaSubio(l)" class="text-2xs text-warning-subtle-fg">
+                subió la cuota
+              </div>
             </td>
           </tr>
           <tr v-if="abonosDe === l.huespedId" class="border-b border-line bg-sunken">
@@ -290,7 +351,8 @@ const residuoDe = (huespedId: number) =>
 
     <p v-if="liq.lineas.length" class="text-xs text-ink-subtle">
       «Saldado» se marca solo cuando los abonos anotados cubren la cuota, y se desmarca si se borra
-      uno. A quien pagó por fuera y no tiene abonos anotados se le marca a mano.
+      uno. A quien pagó por fuera y no tiene abonos anotados se le marca a mano. Si dice «subió la
+      cuota» es que quedó al día y después entró un gasto nuevo: lo que falta es la diferencia.
     </p>
 
     <p v-if="liq.residuos.length" class="text-xs text-ink-subtle">

@@ -6,6 +6,21 @@ const { data: paseo } = usePaseoActual()
 const { data: carros, refresh } = await useFetch(() => `/api/paseos/${paseoId.value}/vehiculos`)
 const { data: gente } = await useFetch(() => `/api/paseos/${paseoId.value}/huespedes`)
 
+// Misma clave que la pantalla de liquidación: el costo del transporte depende
+// del modo de reparto y esa cuenta vive en el servidor, no aquí
+const { data: liq, refresh: refrescarLiq } = await useFetch(
+  () => `/api/paseos/${paseoId.value}/liquidacion`,
+  { key: `liquidacion-${ruta.params.id}` }
+)
+
+async function guardarPresupuesto(monto: number) {
+  await $fetch(`/api/paseos/${paseoId.value}`, {
+    method: 'PATCH',
+    body: { presupuestoTransporte: monto }
+  })
+  await Promise.all([refrescarLiq(), refrescarPaseo(paseoId.value)])
+}
+
 const confirmados = computed(() => gente.value?.filter((h) => h.estado === 'confirmado') ?? [])
 const usanTransporte = computed(() => confirmados.value.filter((h) => !h.llegaPorSuCuenta))
 
@@ -68,6 +83,19 @@ async function montar(vehiculoId: number, huespedId: number, subir: boolean) {
 
 <template>
   <div v-if="paseo" class="flex flex-col gap-6">
+    <PanelPresupuesto
+      v-if="liq"
+      :presupuesto="liq.presupuestos.transporte"
+      nombre="transporte"
+      etiqueta-gastado="Va costando"
+      etiqueta-proyectado=""
+      :nota="`${usanTransporte.length} ${usanTransporte.length === 1 ? 'persona lo usa' : 'personas lo usan'}`"
+      aviso-excedido="Lo que ya está anotado se pasa de lo que pensaban poner."
+      aviso-se-va-a-pasar="Con lo anotado te pasas por"
+      ayuda-sin-presupuesto="Ponle un presupuesto y te avisamos si la gasolina o la buseta se pasan de lo que pensaban."
+      @guardar="guardarPresupuesto"
+    />
+
     <UiTarjeta titulo="Cómo se viaja">
       <div class="grid gap-4 sm:grid-cols-3">
         <UiCampo v-slot="{ id }" etiqueta="Modo">

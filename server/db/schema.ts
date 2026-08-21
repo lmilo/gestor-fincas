@@ -122,6 +122,8 @@ export const paseos = pgTable(
      */
     presupuestoMercado: integer('presupuesto_mercado').notNull().default(0),
     presupuestoLicor: integer('presupuesto_licor').notNull().default(0),
+    presupuestoTransporte: integer('presupuesto_transporte').notNull().default(0),
+    presupuestoFinca: integer('presupuesto_finca').notNull().default(0),
     notas: text('notas'),
     /** El dueno. Los colaboradores viven en paseo_colaboradores; el creador no,
         para que nadie pueda sacarlo de su propio paseo. */

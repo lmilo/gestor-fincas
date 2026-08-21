@@ -1,5 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm'
-import { liquidar } from './calculo'
+import { evaluarPresupuesto, liquidar } from './calculo'
 
 /**
  * La liquidacion completa de un paseo, armada desde la base.
@@ -55,6 +55,28 @@ export async function liquidacionDe(paseoId: number) {
   return {
     ...liquidacion,
     finca: elegida ? { nombre: elegida.nombre, costo: costoFinca } : null,
+    /**
+     * Los cuatro presupuestos, evaluados contra lo que va costando cada seccion.
+     *
+     * Aqui y no en cada pantalla porque es el unico sitio que conoce los cuatro
+     * costos a la vez: el de transporte depende del modo de reparto y el de la
+     * finca de cual quedo elegida, y duplicar esa logica en el cliente es
+     * garantizar que un dia digan cosas distintas.
+     *
+     * Mercado y licor traen proyeccion —lo que costaria la lista completa— porque
+     * ahi hay decisiones pendientes. Transporte y finca no: lo que hay es lo que
+     * cuesta.
+     */
+    presupuestos: {
+      mercado: mercado.presupuesto,
+      licor: licor.presupuesto,
+      transporte: evaluarPresupuesto(
+        paseo.presupuestoTransporte,
+        liquidacion.costos.transporte,
+        liquidacion.costos.transporte
+      ),
+      finca: evaluarPresupuesto(paseo.presupuestoFinca, costoFinca, costoFinca)
+    },
     // Lo que no tiene precio no suma, y callarlo haria pasar una cuota
     // incompleta por definitiva.
     avisos: {
