@@ -17,6 +17,18 @@ const { data: catalogo } = await useFetch(() => `/api/productos?tipo=${tipo}`, {
   key: `catalogo-${tipo}`
 })
 const { data: paseo } = usePaseoActual()
+const { data: catalogos } = await useFetch('/api/catalogos', { key: 'catalogos' })
+
+/** Qué catálogo traer. Vacío = todo el catálogo activo de este tipo */
+const catalogoElegido = ref<number | null>(null)
+
+async function guardarPresupuesto(monto: number) {
+  await $fetch(`/api/paseos/${paseoId.value}`, {
+    method: 'PATCH',
+    body: tipo === 'licor' ? { presupuestoLicor: monto } : { presupuestoMercado: monto }
+  })
+  await Promise.all([refresh(), refrescarPaseo(paseoId.value)])
+}
 
 /**
  * Cuánta gente cuenta para esta lista. Sale del paseo y no del primer item,
@@ -117,7 +129,10 @@ const CLASE_TIENDA: Record<string, string> = {
 async function sembrar() {
   ocupado.value = true
   try {
-    await $fetch(`/api/paseos/${paseoId.value}/items/sembrar`, { method: 'POST', body: { tipo } })
+    await $fetch(`/api/paseos/${paseoId.value}/items/sembrar`, {
+      method: 'POST',
+      body: { tipo, catalogoId: catalogoElegido.value ?? undefined }
+    })
     await refresh()
   } finally {
     ocupado.value = false
@@ -199,13 +214,28 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
         escribe la cantidad que vayan a comprar de verdad.
         <UiEnVivo class="ml-1" :pausado="Object.keys(editando).length > 0" />
       </p>
-      <div class="flex gap-2">
-        <UiBoton variante="secundario" :cargando="ocupado" @click="sembrar">
-          Traer catálogo completo
-        </UiBoton>
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Traer un catálogo temático en vez de los sesenta y seis productos:
+             un asado no necesita lenteja, y una finca con todo puesto no
+             necesita papel higiénico. -->
+        <UiSelect v-model="catalogoElegido" class="!h-9 !w-auto !text-xs">
+          <option :value="null">Todo el catálogo</option>
+          <option v-for="c in catalogos ?? []" :key="c.id" :value="c.id">
+            {{ c.nombre }} ({{ c.productos }})
+          </option>
+        </UiSelect>
+        <UiBoton variante="secundario" :cargando="ocupado" @click="sembrar">Traer</UiBoton>
         <UiBoton @click="agregando = !agregando">{{ agregando ? 'Cancelar' : 'Agregar producto' }}</UiBoton>
       </div>
     </div>
+
+    <PanelPresupuesto
+      :presupuesto="lista.presupuesto"
+      :tipo="tipo"
+      :items-comprados="lista.itemsComprados"
+      :items-total="lista.items.length"
+      @guardar="guardarPresupuesto"
+    />
 
     <UiTarjeta v-if="agregando" :titulo="`Agregar a ${titulo.toLowerCase()}`">
       <div v-if="!disponibles.length" class="text-sm text-ink-muted">
@@ -267,9 +297,9 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
       <UiVacio
         v-if="!lista.items.length"
         :titulo="`Todavía no hay nada en ${titulo.toLowerCase()}`"
-        descripcion="Trae el catálogo completo y quita lo que no vayas a comprar, o agrega producto por producto."
+        descripcion="Elige un catálogo arriba y dale Traer, o agrega producto por producto. Los catálogos temáticos evitan meter sesenta productos y quitar cuarenta."
       >
-        <UiBoton :cargando="ocupado" @click="sembrar">Traer catálogo completo</UiBoton>
+        <UiBoton :cargando="ocupado" @click="sembrar">Traer lo elegido</UiBoton>
       </UiVacio>
 
       <UiTabla v-else>

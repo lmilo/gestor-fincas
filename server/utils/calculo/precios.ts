@@ -37,6 +37,16 @@ export interface ResumenLista {
   itemsSinNingunPrecio: number
   /** Total efectivo: lo que se va a gastar segun las tiendas elegidas */
   totalEfectivo: number
+  /**
+   * Lo que ya se llevo, sumando solo lo marcado como comprado.
+   *
+   * Es el numero que importa estando en el supermercado: el total de la lista
+   * dice cuanto va a costar todo, pero lo gastado dice cuanto se lleva puesto
+   * del presupuesto ahora mismo.
+   */
+  totalComprado: number
+  /** Items marcados como comprados, para poder decir "12 de 56" */
+  itemsComprados: number
 }
 
 function precioDe(precios: readonly PrecioVigente[], tiendaId: number): PrecioVigente | undefined {
@@ -103,6 +113,52 @@ export function resumirLista(items: readonly ItemConPrecios[], tiendaIds: readon
       return s + (mejor ?? 0)
     }, 0),
     itemsSinNingunPrecio: items.filter((i) => i.sinPrecio).length,
-    totalEfectivo: items.reduce((s, i) => s + (i.costoEfectivo ?? 0), 0)
+    totalEfectivo: items.reduce((s, i) => s + (i.costoEfectivo ?? 0), 0),
+    totalComprado: items.reduce((s, i) => s + (i.comprado ? (i.costoEfectivo ?? 0) : 0), 0),
+    itemsComprados: items.filter((i) => i.comprado).length
   }
+}
+
+export interface EstadoPresupuesto {
+  presupuesto: number
+  gastado: number
+  /** Lo que costaria terminar la lista completa */
+  proyectado: number
+  /** Positivo: queda plata. Negativo: se paso. */
+  disponible: number
+  /**
+   * En que va la cosa. Se distingue "se paso" de "va a pasarse" porque exigen
+   * reacciones distintas: una es un hecho, la otra es un aviso a tiempo de que
+   * hay que quitar algo de la lista.
+   */
+  estado: 'sin_presupuesto' | 'holgado' | 'ajustado' | 'se_va_a_pasar' | 'excedido'
+}
+
+/**
+ * Como va el gasto contra lo presupuestado.
+ *
+ * Sin presupuesto no se inventa ninguno: cero significa "no lo presupuestamos",
+ * y en ese caso no hay nada que avisar.
+ */
+export function evaluarPresupuesto(
+  presupuesto: number,
+  gastado: number,
+  proyectado: number
+): EstadoPresupuesto {
+  const disponible = presupuesto - gastado
+
+  if (presupuesto <= 0) {
+    return { presupuesto: 0, gastado, proyectado, disponible: 0, estado: 'sin_presupuesto' }
+  }
+
+  const estado =
+    gastado > presupuesto
+      ? 'excedido'
+      : proyectado > presupuesto
+        ? 'se_va_a_pasar'
+        : gastado >= presupuesto * 0.85
+          ? 'ajustado'
+          : 'holgado'
+
+  return { presupuesto, gastado, proyectado, disponible, estado }
 }

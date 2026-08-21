@@ -114,9 +114,10 @@ public/             Iconos generados por herramientas/generar-favicon.mjs
 1. **Crea un paseo** con sus fechas. Los *días de consumo* salen de las noches + 1, porque quien llega el sábado y se va el domingo come dos días.
 2. **Anota fincas candidatas** y compáralas: la tabla normaliza a total las que se cotizan por noche y muestra el valor por persona.
 3. **Comparte el link** de la pestaña Huéspedes. Quien entra queda pendiente hasta que lo confirmes.
-4. **Trae el catálogo** en Mercado y Licor, y quita lo que no vayas a comprar. Las cantidades se calculan solas contra los confirmados.
-5. **Pon precios**: el botón *Buscar* consulta Éxito y te propone candidatos; D1 y Ara se escriben a mano.
-6. **Liquidación** dice cuánto le toca a cada uno, desglosado, y lleva el control de pagos.
+4. **Trae un catálogo** en Mercado y Licor —«Asado», «Sancocho», «Solo lo esencial»— y quita lo que no vayas a comprar. Las cantidades se calculan solas contra los confirmados, y se pueden sobrescribir por paseo.
+5. **Pon un presupuesto** de mercado y de licor. A medida que marcas comprado te dice cuánto llevas gastado, y avisa distinto si ya te pasaste o si te vas a pasar comprando lo que falta.
+6. **Pon precios**: el botón *Buscar* consulta el catálogo de Éxito y D1 y te propone candidatos; Ara se escribe a mano.
+7. **Liquidación** dice cuánto le toca a cada uno, desglosado, y lleva la cuenta de los abonos: cuánto ha puesto cada quien, cuánto le falta o le sobra, y cuánto falta por recoger en total.
 
 ---
 
@@ -154,6 +155,18 @@ confirmados y los días de consumo, que cambian cada vez que alguien se registra
 Persistirlas sería garantizar que queden viejas. Lo único que se guarda es el
 override manual, que sí es un hecho: alguien decidió comprar otra cosa.
 
+**El saldo de cada huésped tampoco.** Es la cuota que le toca menos los abonos
+que tiene anotados, y la cuota se mueve cada vez que entra alguien o cambia un
+precio. Lo que se guarda son los abonos, que son hechos con fecha: «puso 200.000
+el 11 de enero». La marca de «saldado» sí se guarda, pero la sincroniza el
+servidor con los abonos: quien no tiene ninguno la conserva a mano, para los que
+pagaron por fuera y nadie anotó.
+
+**Los catálogos de fábrica tienen `creado_por` nulo.** Se ven desde cualquier
+cuenta y no se pueden editar: son el punto de partida de todo el mundo, y
+cambiarlos se los cambiaría a los demás. Para hacerse una variante propia hay un
+botón que los duplica.
+
 ---
 
 ## Precios: qué es automático y qué no
@@ -188,13 +201,17 @@ tres tiendas fallan, todo se captura a mano y la aplicación funciona igual.
 ## Tests
 
 ```bash
-pnpm test        # 146 tests
-pnpm test:unit   # 62 — el motor de cálculo y los esquemas, en milisegundos
-pnpm test:api    # 84 — la app real contra una base aparte
+pnpm test        # 170 tests
+pnpm test:unit   # 79 — el motor de cálculo y los esquemas, en milisegundos
+pnpm test:api    # 91 — la app real contra una base aparte
 ```
 
+**Baja el dev server antes de `pnpm test`.** La suite de integración levanta su
+propia instancia de Nuxt sobre el mismo `.nuxt`, y con el dev server encima
+reconstruyendo por HMR el arranque se cae con `ECONNREFUSED`.
+
 **`tests/api/aislamiento.spec.ts` es el más importante del repositorio.** Recorre
-los 27 endpoints que reciben un `paseoId` con una cuenta ajena y exige 404 en
+los 30 endpoints que reciben un `paseoId` con una cuenta ajena y exige 404 en
 todos. Agregar una ruta nueva bajo `/api/paseos/[id]/` sin guarda hace fallar esa
 suite, que es la única forma de saber que no se quedó ninguna por fuera.
 

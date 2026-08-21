@@ -3,6 +3,10 @@ definePageMeta({ layout: 'app', middleware: 'auth' })
 useHead({ title: 'Productos · Gestor de Fincas' })
 
 const tipo = ref<'mercado' | 'licor'>('mercado')
+const vista = ref<'productos' | 'catalogos'>('productos')
+
+/** Los catálogos mezclan mercado y licor, así que necesitan todo el catálogo */
+const { data: todos } = await useFetch('/api/productos', { key: 'productos-todos' })
 
 const { data: lista, refresh } = await useFetch(() => `/api/productos?tipo=${tipo.value}`, {
   watch: [tipo]
@@ -101,8 +105,20 @@ async function guardarPrecio() {
           distinto.
         </p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <div class="flex rounded-[--radius-sm] border border-line p-0.5">
+          <button
+            v-for="v in (['productos', 'catalogos'] as const)"
+            :key="v"
+            type="button"
+            class="rounded-[--radius-sm] px-3 py-1 text-xs capitalize transicion-suave"
+            :class="vista === v ? 'bg-sunken font-medium' : 'text-ink-muted'"
+            @click="vista = v"
+          >
+            {{ v === 'catalogos' ? 'Catálogos' : 'Productos' }}
+          </button>
+        </div>
+        <div v-if="vista === 'productos'" class="flex rounded-[--radius-sm] border border-line p-0.5">
           <button
             v-for="t in (['mercado', 'licor'] as const)"
             :key="t"
@@ -114,12 +130,18 @@ async function guardarPrecio() {
             {{ t }}
           </button>
         </div>
-        <UiBoton @click="creando = !creando; editando = null; Object.assign(form, vacio())">
+        <UiBoton
+          v-if="vista === 'productos'"
+          @click="creando = !creando; editando = null; Object.assign(form, vacio())"
+        >
           {{ creando ? 'Cancelar' : 'Nuevo producto' }}
         </UiBoton>
       </div>
     </div>
 
+    <GestorCatalogos v-if="vista === 'catalogos'" :productos="todos ?? []" />
+
+    <template v-else>
     <UiTarjeta v-if="creando || editando" :titulo="editando ? 'Editar producto' : 'Nuevo producto'">
       <form class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="guardar">
         <UiCampo v-slot="{ id, invalido }" etiqueta="Nombre" :error="errores.nombre" requerido>
@@ -244,5 +266,6 @@ async function guardarPrecio() {
         </tbody>
       </UiTabla>
     </UiTarjeta>
+    </template>
   </div>
 </template>

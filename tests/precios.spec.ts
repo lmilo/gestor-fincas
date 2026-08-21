@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { calcularItem } from '../server/utils/calculo/cantidades'
-import { costearItem, resumirLista } from '../server/utils/calculo/precios'
+import {
+  costearItem,
+  evaluarPresupuesto,
+  resumirLista
+} from '../server/utils/calculo/precios'
 import { huesped, item, precio, producto } from './ayudas'
 
 const TIENDAS = [1, 2, 3] // D1, Ara, Éxito
@@ -85,5 +89,32 @@ describe('resumirLista', () => {
     expect(conHuerfano.itemsSinNingunPrecio).toBe(1)
     // Y no los suma en ningún total: no se inventa un precio
     expect(conHuerfano.totalOptimo).toBe(20000)
+  })
+})
+
+describe('evaluarPresupuesto', () => {
+  it('sin presupuesto no hay nada que avisar', () => {
+    const r = evaluarPresupuesto(0, 500000, 800000)
+    expect(r.estado).toBe('sin_presupuesto')
+    expect(r.disponible).toBe(0)
+  })
+
+  it('holgado mientras se lleve poco del presupuesto', () => {
+    expect(evaluarPresupuesto(400000, 100000, 300000).estado).toBe('holgado')
+  })
+
+  it('ajustado al acercarse al límite', () => {
+    expect(evaluarPresupuesto(400000, 350000, 380000).estado).toBe('ajustado')
+  })
+
+  it('distingue "se va a pasar" de "se pasó"', () => {
+    // Son avisos distintos: uno llega a tiempo de quitar algo de la lista,
+    // el otro ya es un hecho.
+    expect(evaluarPresupuesto(400000, 100000, 500000).estado).toBe('se_va_a_pasar')
+    expect(evaluarPresupuesto(400000, 450000, 500000).estado).toBe('excedido')
+  })
+
+  it('lo disponible puede ser negativo: es lo que se pasó', () => {
+    expect(evaluarPresupuesto(400000, 470000, 470000).disponible).toBe(-70000)
   })
 })

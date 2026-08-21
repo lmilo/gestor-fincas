@@ -15,6 +15,13 @@
       "when": 1787239964290,
       "tag": "0001_red_earthquake",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1787321796534,
+      "tag": "0002_silly_hedge_knight",
+      "breakpoints": true
     }
   ]
 }

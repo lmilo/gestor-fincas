@@ -1,0 +1,161 @@
+<script setup lang="ts">
+/**
+ * Cómo va el gasto contra lo presupuestado.
+ *
+ * Lo que importa estando en el supermercado no es el total de la lista, es
+ * cuánto se lleva puesto del presupuesto ahora mismo. Por eso lo gastado sale
+ * de lo marcado como comprado y no de la lista completa: el aviso llega cuando
+ * la plata de verdad salió.
+ *
+ * Y "se va a pasar" se dice aparte de "se pasó", porque piden reacciones
+ * distintas: uno llega a tiempo de quitar algo del carrito, el otro ya es un
+ * hecho.
+ */
+const { presupuesto, tipo, itemsComprados, itemsTotal } = defineProps<{
+  presupuesto: {
+    presupuesto: number
+    gastado: number
+    proyectado: number
+    disponible: number
+    estado: 'sin_presupuesto' | 'holgado' | 'ajustado' | 'se_va_a_pasar' | 'excedido'
+  }
+  tipo: 'mercado' | 'licor'
+  itemsComprados: number
+  itemsTotal: number
+}>()
+const emit = defineEmits<{ guardar: [number] }>()
+
+const editando = ref(false)
+const valor = ref(String(presupuesto.presupuesto || ''))
+const guardando = ref(false)
+
+watch(
+  () => presupuesto.presupuesto,
+  (v) => {
+    if (!editando.value) valor.value = String(v || '')
+  }
+)
+
+async function guardar() {
+  guardando.value = true
+  try {
+    emit('guardar', Number(valor.value) || 0)
+    editando.value = false
+  } finally {
+    guardando.value = false
+  }
+}
+
+/** Cuánto del presupuesto se lleva gastado, topado al 100 % para la barra */
+const porcentaje = computed(() => {
+  if (presupuesto.presupuesto <= 0) return 0
+  return Math.min(100, Math.round((presupuesto.gastado / presupuesto.presupuesto) * 100))
+})
+
+/** La proyección puede pasarse del 100 %: ahí está el aviso */
+const porcentajeProyectado = computed(() => {
+  if (presupuesto.presupuesto <= 0) return 0
+  return Math.min(100, Math.round((presupuesto.proyectado / presupuesto.presupuesto) * 100))
+})
+
+const TONO = {
+  sin_presupuesto: { barra: 'bg-line-strong', texto: 'text-ink-muted' },
+  holgado: { barra: 'bg-success', texto: 'text-success-subtle-fg' },
+  ajustado: { barra: 'bg-warning', texto: 'text-warning-subtle-fg' },
+  se_va_a_pasar: { barra: 'bg-warning', texto: 'text-warning-subtle-fg' },
+  excedido: { barra: 'bg-danger', texto: 'text-danger-subtle-fg' }
+} as const
+
+const tono = computed(() => TONO[presupuesto.estado])
+const nombre = computed(() => (tipo === 'licor' ? 'licor' : 'mercado'))
+</script>
+
+<template>
+  <UiTarjeta>
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <div>
+          <p class="text-xs text-ink-muted">Presupuesto de {{ nombre }}</p>
+
+          <form v-if="editando" class="mt-1 flex items-center gap-2" @submit.prevent="guardar">
+            <UiEntrada v-model="valor" type="number" min="0" class="!h-9 w-36" />
+            <UiBoton type="submit" tamano="sm" :cargando="guardando">Guardar</UiBoton>
+            <UiBoton variante="fantasma" tamano="sm" @click="editando = false">Cancelar</UiBoton>
+          </form>
+
+          <button
+            v-else
+            type="button"
+            class="cifra mt-0.5 block text-xl hover:underline"
+            @click="editando = true"
+          >
+            <template v-if="presupuesto.presupuesto > 0">{{ pesos(presupuesto.presupuesto) }}</template>
+            <span v-else class="text-base font-normal text-primary">Poner un presupuesto</span>
+          </button>
+        </div>
+
+        <div v-if="presupuesto.presupuesto > 0" class="text-right">
+          <p class="text-xs text-ink-muted">
+            {{ presupuesto.disponible >= 0 ? 'Queda' : 'Te pasaste por' }}
+          </p>
+          <p class="cifra mt-0.5 text-xl" :class="tono.texto">
+            {{ pesos(Math.abs(presupuesto.disponible)) }}
+          </p>
+        </div>
+      </div>
+
+      <template v-if="presupuesto.presupuesto > 0">
+        <!-- Dos marcas en la misma barra: lo gastado, y hasta dónde llegaría la
+             lista completa. La segunda es la que avisa a tiempo. -->
+        <div class="relative h-2 overflow-hidden rounded-full bg-sunken">
+          <div
+            class="absolute inset-y-0 left-0 rounded-full bg-line-strong/40"
+            :style="{ width: `${porcentajeProyectado}%` }"
+          />
+          <div
+            class="absolute inset-y-0 left-0 rounded-full transition-[width]"
+            :class="tono.barra"
+            :style="{ width: `${porcentaje}%`, transitionDuration: 'var(--dur)' }"
+          />
+        </div>
+
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs">
+          <p>
+            <span class="text-ink-muted">Llevas comprado</span>
+            <span class="cifra ml-1.5">{{ pesos(presupuesto.gastado) }}</span>
+            <span class="ml-1 text-ink-subtle">
+              · {{ itemsComprados }} de {{ itemsTotal }} productos
+            </span>
+          </p>
+          <p>
+            <span class="text-ink-muted">Toda la lista costaría</span>
+            <span class="cifra ml-1.5">{{ pesos(presupuesto.proyectado) }}</span>
+          </p>
+        </div>
+
+        <p
+          v-if="presupuesto.estado === 'excedido'"
+          class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs"
+        >
+          <strong>Ya te pasaste del presupuesto</strong> de {{ nombre }} por
+          {{ pesos(-presupuesto.disponible) }}. Lo que falta por comprar suma
+          {{ pesos(presupuesto.proyectado - presupuesto.gastado) }} más.
+        </p>
+
+        <p
+          v-else-if="presupuesto.estado === 'se_va_a_pasar'"
+          class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs"
+        >
+          Vas bien, pero <strong>si compras toda la lista te pasas</strong> por
+          {{ pesos(presupuesto.proyectado - presupuesto.presupuesto) }}. Todavía hay tiempo de
+          quitar algo o bajar cantidades.
+        </p>
+      </template>
+
+      <p v-else class="text-xs text-ink-subtle">
+        Sin presupuesto no avisamos nada. Ponle uno y te decimos cuánto llevas gastado a medida que
+        marcas lo comprado.
+      </p>
+    </div>
+  </UiTarjeta>
+</template>

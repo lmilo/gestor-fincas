@@ -86,13 +86,16 @@ describe('un usuario ajeno no llega a un paseo que no es suyo', () => {
     ['GET', `/api/paseos/${id}/equipo`],
     ['POST', `/api/paseos/${id}/equipo/invitar`, { email: 'otro@ejemplo.com' }],
     ['DELETE', `/api/paseos/${id}/equipo/1`],
-    ['DELETE', `/api/paseos/${id}/equipo/invitacion/1`]
+    ['DELETE', `/api/paseos/${id}/equipo/invitacion/1`],
+    ['GET', `/api/paseos/${id}/huespedes/1/abonos`],
+    ['POST', `/api/paseos/${id}/huespedes/1/abonos`, { monto: 1000, fecha: '2026-01-01' }],
+    ['DELETE', `/api/paseos/${id}/abonos/1`]
   ]
 
   it('cubre todos los endpoints de paseo que existen en el código', () => {
     // Si alguien agrega una ruta nueva bajo /api/paseos/[id] y no la mete aquí,
     // este número deja de cuadrar y el test avisa.
-    expect(rutas(1)).toHaveLength(27)
+    expect(rutas(1)).toHaveLength(30)
   })
 
   it.each(rutas(1).map(([metodo, url, body]) => [`${metodo} ${url}`, metodo, url, body]))(
@@ -223,6 +226,35 @@ describe('invitar da acceso, y solo a ese paseo', () => {
     await expect(comoIntruso(`/api/paseos/${datos.paseo.id}`)).rejects.toMatchObject({
       statusCode: 404
     })
+  })
+})
+
+describe('los catálogos temáticos son privados', () => {
+  it('el intruso no ve ni toca el catálogo de otro', async () => {
+    const mio = await comoDueño('/api/catalogos', {
+      method: 'POST',
+      body: { nombre: 'Asado del grupo', productoIds: [] }
+    })
+
+    const suyos = await comoIntruso('/api/catalogos')
+    expect(suyos.some((c: any) => c.id === mio.id)).toBe(false)
+
+    await expect(
+      comoIntruso(`/api/catalogos/${mio.id}`, { method: 'PATCH', body: { nombre: 'Robado' } })
+    ).rejects.toMatchObject({ statusCode: 404 })
+    await expect(
+      comoIntruso(`/api/catalogos/${mio.id}`, { method: 'DELETE' })
+    ).rejects.toMatchObject({ statusCode: 404 })
+  })
+
+  it('los de fábrica los ve todo el mundo pero nadie los cambia', async () => {
+    const [fabrica] = (await comoDueño('/api/catalogos')).filter((c: any) => c.deFabrica)
+    if (!fabrica) return
+
+    expect((await comoIntruso('/api/catalogos')).some((c: any) => c.id === fabrica.id)).toBe(true)
+    await expect(
+      comoDueño(`/api/catalogos/${fabrica.id}`, { method: 'PATCH', body: { nombre: 'Mío' } })
+    ).rejects.toMatchObject({ statusCode: 404 })
   })
 })
 

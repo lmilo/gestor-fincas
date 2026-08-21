@@ -209,17 +209,76 @@ describe('un paseo completo', () => {
     expect(veces[0].descripcion).toBe('Moto')
   })
 
-  it('marcar pago mueve el recaudo', async () => {
+  it('el recaudo son los abonos, no las marcas de pago', async () => {
     const gente = await api(`/api/paseos/${datos.paseo.id}/huespedes`)
+
+    // Marcar pagado sin plata encima no recauda nada: la marca es un estado, el
+    // abono es el dinero
     await api(`/api/paseos/${datos.paseo.id}/huespedes/${gente[0].id}`, {
       method: 'PATCH',
       body: { pagoRealizado: true }
     })
+    const soloMarca = await api(`/api/paseos/${datos.paseo.id}/liquidacion`)
+    expect(soloMarca.recaudado).toBe(0)
+
+    const linea = soloMarca.lineas.find((l: any) => l.huespedId === gente[0].id)
+    await api(`/api/paseos/${datos.paseo.id}/huespedes/${gente[0].id}/abonos`, {
+      method: 'POST',
+      body: { monto: linea.total, fecha: '2026-01-10' }
+    })
 
     const liq = await api(`/api/paseos/${datos.paseo.id}/liquidacion`)
-    const linea = liq.lineas.find((l: any) => l.huespedId === gente[0].id)
+    const cerrada = liq.lineas.find((l: any) => l.huespedId === gente[0].id)
     expect(liq.recaudado).toBe(linea.total)
+    expect(cerrada.abonado).toBe(linea.total)
+    expect(cerrada.saldo).toBe(0)
     expect(liq.recaudado + liq.pendiente).toBe(liq.costos.total)
+  })
+
+  it('la marca de pago sigue a los abonos en los dos sentidos', async () => {
+    const gente = await api(`/api/paseos/${datos.paseo.id}/huespedes`)
+    const quien = gente[1]
+
+    const antes = await api(`/api/paseos/${datos.paseo.id}/liquidacion`)
+    const cuota = antes.lineas.find((l: any) => l.huespedId === quien.id).total
+
+    // Abonar toda la cuota marca el pago sin que nadie toque la casilla: tener
+    // que acordarse de marcarlo aparte era el paso que se olvidaba
+    const abono = await api(`/api/paseos/${datos.paseo.id}/huespedes/${quien.id}/abonos`, {
+      method: 'POST',
+      body: { monto: cuota, fecha: '2026-01-11' }
+    })
+    const conAbono = await api(`/api/paseos/${datos.paseo.id}/liquidacion`)
+    expect(conAbono.lineas.find((l: any) => l.huespedId === quien.id).pagoRealizado).toBe(true)
+
+    // Y borrar el abono que la cerraba la devuelve atras: si la plata no entro,
+    // la cuenta no esta saldada
+    await api(`/api/paseos/${datos.paseo.id}/abonos/${abono.id}`, { method: 'DELETE' })
+    const sinAbono = await api(`/api/paseos/${datos.paseo.id}/liquidacion`)
+    const linea = sinAbono.lineas.find((l: any) => l.huespedId === quien.id)
+    expect(linea.pagoRealizado).toBe(false)
+    expect(linea.abonado).toBe(0)
+    expect(linea.saldo).toBe(cuota)
+  })
+
+  it('a quien no tiene abonos no se le toca la marca puesta a mano', async () => {
+    const gente = await api(`/api/paseos/${datos.paseo.id}/huespedes`)
+    const aMano = gente[2]
+
+    // Pago por fuera, nadie anoto abono: la casilla es lo unico que hay
+    await api(`/api/paseos/${datos.paseo.id}/huespedes/${aMano.id}`, {
+      method: 'PATCH',
+      body: { pagoRealizado: true }
+    })
+
+    // Un abono de otra persona dispara la sincronizacion de todo el paseo
+    await api(`/api/paseos/${datos.paseo.id}/huespedes/${gente[1].id}/abonos`, {
+      method: 'POST',
+      body: { monto: 1000, fecha: '2026-01-12' }
+    })
+
+    const liq = await api(`/api/paseos/${datos.paseo.id}/liquidacion`)
+    expect(liq.lineas.find((l: any) => l.huespedId === aMano.id).pagoRealizado).toBe(true)
   })
 
   it('un producto no se puede meter dos veces en la misma lista', async () => {

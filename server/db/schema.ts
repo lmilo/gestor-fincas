@@ -109,6 +109,18 @@ export const paseos = pgTable(
     /** Solo aplica en modo `por_persona`: valor del tiquete individual */
     transporteValorPersona: integer('transporte_valor_persona').notNull().default(0),
     prorrateoLicor: prorrateoLicorEnum('prorrateo_licor').notNull().default('solo_bebedores'),
+    /**
+     * Cuanto se piensa gastar en mercado y en licor, por separado.
+     *
+     * Van separados porque son dos bolsillos distintos: el mercado lo pone todo
+     * el mundo y el licor a veces solo quienes toman. Un presupuesto unico
+     * esconderia justamente eso.
+     *
+     * En cero significa "sin presupuesto", no "cero pesos": obligar a poner un
+     * numero para poder armar la lista seria fricción sin motivo.
+     */
+    presupuestoMercado: integer('presupuesto_mercado').notNull().default(0),
+    presupuestoLicor: integer('presupuesto_licor').notNull().default(0),
     notas: text('notas'),
     /** El dueno. Los colaboradores viven en paseo_colaboradores; el creador no,
         para que nadie pueda sacarlo de su propio paseo. */
@@ -303,6 +315,42 @@ export const huespedes = pgTable(
   ]
 )
 
+/**
+ * Lo que cada huesped ha ido abonando.
+ *
+ * Al principio el pago era un si/no, y con un grupo que paga junto y de una vez
+ * alcanzaba. En la practica la plata entra de a poco: alguien manda la mitad
+ * ahora y el resto cuando cobre. Un check no puede representar eso, y sin
+ * registro nadie sabe cuanto lleva puesto cada uno.
+ *
+ * El saldo no se guarda: se calcula como cuota menos abonos. Guardarlo seria
+ * garantizar que quede viejo, porque la cuota cambia cada vez que se agrega un
+ * producto o se confirma a alguien.
+ *
+ * `huespedes.pagoRealizado` sigue existiendo y significa otra cosa: "esta
+ * cuenta esta cerrada". Lo normal es que lo marque quien cobra cuando el saldo
+ * llega a cero, pero puede cerrarse antes si se perdona un resto.
+ */
+export const abonos = pgTable(
+  'abonos',
+  {
+    id: serial('id').primaryKey(),
+    huespedId: integer('huesped_id')
+      .notNull()
+      .references(() => huespedes.id, { onDelete: 'cascade' }),
+    monto: integer('monto').notNull(),
+    /** El dia en que entro la plata, que no siempre es el dia en que se anota */
+    fecha: date('fecha').notNull(),
+    metodo: varchar('metodo', { length: 40 }),
+    notas: varchar('notas', { length: 200 }),
+    registradoPor: integer('registrado_por').references(() => usuarios.id, {
+      onDelete: 'set null'
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [index('abonos_huesped_idx').on(t.huespedId)]
+)
+
 /* ─────────────────────────── Transporte ─────────────────────────── */
 
 /** Solo se usan en modo `por_vehiculo` */
@@ -395,6 +443,59 @@ export const productos = pgTable(
   (t) => [
     uniqueIndex('productos_nombre_idx').on(t.nombre),
     index('productos_tipo_idx').on(t.tipo)
+  ]
+)
+
+/**
+ * Colecciones tematicas de productos: "asado", "sancocho", "sin cosas de aseo".
+ *
+ * Existen porque "traer el catalogo completo" mete sesenta y seis productos y
+ * despues hay que quitar cuarenta a mano. Un paseo de asado no necesita lenteja
+ * ni pasta, y uno a una finca con todo puesto no necesita papel higienico.
+ *
+ * `creadoPor` nulo son los de fabrica, que vienen sembrados y ve todo el mundo.
+ * Los que crea una persona son suyos y de los paseos donde colabore, igual que
+ * las fincas: una curaduria propia no tiene por que ser publica.
+ */
+export const catalogos = pgTable(
+  'catalogos',
+  {
+    id: serial('id').primaryKey(),
+    nombre: varchar('nombre', { length: 80 }).notNull(),
+    descripcion: varchar('descripcion', { length: 200 }),
+    creadoPor: integer('creado_por').references(() => usuarios.id, { onDelete: 'cascade' }),
+    activo: boolean('activo').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    index('catalogos_creador_idx').on(t.creadoPor),
+    // Un mismo nombre puede existir una vez por persona, y una vez de fabrica
+    uniqueIndex('catalogos_nombre_por_dueno_idx').on(t.nombre, t.creadoPor)
+  ]
+)
+
+/**
+ * Que productos lleva cada catalogo.
+ *
+ * Un catalogo puede mezclar mercado y licor —un asado lleva carne y cerveza— y
+ * al aplicarlo desde una pantalla solo entra lo que corresponde a esa pantalla.
+ * Separarlos en dos catalogos obligaria a mantener dos listas para una sola idea.
+ */
+export const catalogoProductos = pgTable(
+  'catalogo_productos',
+  {
+    id: serial('id').primaryKey(),
+    catalogoId: integer('catalogo_id')
+      .notNull()
+      .references(() => catalogos.id, { onDelete: 'cascade' }),
+    productoId: integer('producto_id')
+      .notNull()
+      .references(() => productos.id, { onDelete: 'cascade' })
+  },
+  (t) => [
+    uniqueIndex('catalogo_productos_par_idx').on(t.catalogoId, t.productoId),
+    index('catalogo_productos_catalogo_idx').on(t.catalogoId)
   ]
 )
 
@@ -513,7 +614,13 @@ export const paseoFincasRelations = relations(paseoFincas, ({ one }) => ({
 
 export const huespedesRelations = relations(huespedes, ({ one, many }) => ({
   paseo: one(paseos, { fields: [huespedes.paseoId], references: [paseos.id] }),
-  asientos: many(vehiculoPasajeros)
+  asientos: many(vehiculoPasajeros),
+  abonos: many(abonos)
+}))
+
+export const abonosRelations = relations(abonos, ({ one }) => ({
+  huesped: one(huespedes, { fields: [abonos.huespedId], references: [huespedes.id] }),
+  registrador: one(usuarios, { fields: [abonos.registradoPor], references: [usuarios.id] })
 }))
 
 export const vehiculosRelations = relations(vehiculos, ({ one, many }) => ({
@@ -539,7 +646,18 @@ export const tiendasRelations = relations(tiendas, ({ many }) => ({
 
 export const productosRelations = relations(productos, ({ many }) => ({
   precios: many(precios),
-  items: many(paseoItems)
+  items: many(paseoItems),
+  enCatalogos: many(catalogoProductos)
+}))
+
+export const catalogosRelations = relations(catalogos, ({ one, many }) => ({
+  creador: one(usuarios, { fields: [catalogos.creadoPor], references: [usuarios.id] }),
+  productos: many(catalogoProductos)
+}))
+
+export const catalogoProductosRelations = relations(catalogoProductos, ({ one }) => ({
+  catalogo: one(catalogos, { fields: [catalogoProductos.catalogoId], references: [catalogos.id] }),
+  producto: one(productos, { fields: [catalogoProductos.productoId], references: [productos.id] })
 }))
 
 export const preciosRelations = relations(precios, ({ one }) => ({

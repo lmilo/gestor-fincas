@@ -10,6 +10,15 @@ export interface LineaHuesped {
   transporte: number
   total: number
   pagoRealizado: boolean
+  /** Lo que ya puso, sumando sus abonos */
+  abonado: number
+  /**
+   * Positivo: le falta. Negativo: puso de mas y hay que devolverle.
+   *
+   * Se calcula, no se guarda: la cuota cambia cada vez que se agrega un producto
+   * o se confirma a alguien, asi que un saldo guardado quedaria viejo enseguida.
+   */
+  saldo: number
 }
 
 export interface Liquidacion {
@@ -19,6 +28,21 @@ export interface Liquidacion {
   costos: { finca: number; mercado: number; licor: number; transporte: number; total: number }
   recaudado: number
   pendiente: number
+  /**
+   * El balance de la vaca, que es lo que la gente pregunta primero.
+   *
+   * `falta` y `sobra` van separados en vez de un solo numero con signo porque
+   * las dos cosas pueden pasar a la vez: dos personas deben y una puso de mas.
+   * Un neto de cero escondería que hay plata por devolver.
+   */
+  balance: {
+    /** Suma de lo que deben quienes van cortos */
+    falta: number
+    /** Suma de lo que hay que devolverle a quienes pusieron de mas */
+    sobra: number
+    /** Cuantas personas van al dia (saldo en cero) */
+    alDia: number
+  }
   /**
    * Los pesos sueltos que sobraron al dividir, con el nombre de quien cargo con
    * cada uno. Se expone para poder mostrarlo: nadie tiene que preguntarse por
@@ -88,8 +112,11 @@ export function liquidar(input: {
   costoMercado: number
   costoLicor: number
   vehiculos: readonly VehiculoCalculo[]
+  /** Cuanto lleva abonado cada huesped, por id */
+  abonadoPorHuesped?: Readonly<Record<number, number>>
 }): Liquidacion {
   const { gente, parametros, costoFinca, costoMercado, costoLicor, vehiculos } = input
+  const abonado = input.abonadoPorHuesped ?? {}
 
   // Alfabetico y estable: el residuo siempre cae en la misma persona mientras
   // no cambie la lista, en vez de saltar de una a otra en cada recalculo.
@@ -118,6 +145,8 @@ export function liquidar(input: {
     const mercado = cuotaMercado.get(h.id) ?? 0
     const licor = cuotaLicor.get(h.id) ?? 0
     const transporte = cuotaTransporte.get(h.id) ?? 0
+    const cuota = finca + mercado + licor + transporte
+    const yaPuso = abonado[h.id] ?? 0
     return {
       huespedId: h.id,
       nombre: h.nombreCompleto,
@@ -125,13 +154,18 @@ export function liquidar(input: {
       mercado,
       licor,
       transporte,
-      total: finca + mercado + licor + transporte,
-      pagoRealizado: h.pagoRealizado
+      total: cuota,
+      pagoRealizado: h.pagoRealizado,
+      abonado: yaPuso,
+      saldo: cuota - yaPuso
     }
   })
 
   const total = costoFinca + costoMercado + costoLicor + costoTransporte
-  const recaudado = lineas.filter((l) => l.pagoRealizado).reduce((s, l) => s + l.total, 0)
+  // Lo recaudado son los abonos de verdad, no las cuotas de quien tiene el
+  // check puesto: alguien puede estar marcado como pagado sin que se haya
+  // registrado el abono, y al contrario.
+  const recaudado = lineas.reduce((s, l) => s + l.abonado, 0)
 
   return {
     lineas,
@@ -146,6 +180,11 @@ export function liquidar(input: {
     },
     recaudado,
     pendiente: total - recaudado,
+    balance: {
+      falta: lineas.reduce((s, l) => s + Math.max(0, l.saldo), 0),
+      sobra: lineas.reduce((s, l) => s + Math.max(0, -l.saldo), 0),
+      alDia: lineas.filter((l) => l.saldo === 0).length
+    },
     residuos
   }
 }

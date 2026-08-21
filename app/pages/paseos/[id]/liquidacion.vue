@@ -8,8 +8,18 @@ const { data: liq, refresh } = await useFetch(() => `/api/paseos/${paseoId.value
 
 const { destellar, clase: claseDestello } = useDestello()
 
+/** Qué huésped tiene los abonos abiertos */
+const abonosDe = ref<number | null>(null)
+
+/** En móvil el desglose por concepto se abre a demanda: no caben 9 columnas */
+const desgloseDe = ref<number | null>(null)
+
 // Las cuentas cambian con cada pago que marque cualquiera del equipo
-useRefrescoVivo([refresh, () => refrescarPaseo(paseoId.value)], { segundos: 15 })
+useRefrescoVivo([refresh, () => refrescarPaseo(paseoId.value)], {
+  segundos: 15,
+  // Con los abonos abiertos hay un formulario a medio llenar
+  pausado: () => abonosDe.value !== null
+})
 
 async function marcarPago(huespedId: number, pagoRealizado: boolean) {
   await $fetch(`/api/paseos/${paseoId.value}/huespedes/${huespedId}`, {
@@ -51,19 +61,30 @@ const residuoDe = (huespedId: number) =>
       :cierre-valor="liq.costos.total"
       :cierre-nota="`${pesos(liq.confirmados ? Math.round(liq.costos.total / liq.confirmados) : 0)} por persona`"
     >
-      <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+      <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1">
         <p>
-          <span class="text-ink-muted">Recaudado</span>
+          <span class="text-ink-muted">Recogido</span>
           <span class="cifra ml-2 text-success-subtle-fg">{{ pesos(liq.recaudado) }}</span>
-          <span class="ml-1 text-xs text-ink-subtle">
-            de {{ liq.lineas.filter((l) => l.pagoRealizado).length }} de {{ liq.lineas.length }} personas
-          </span>
         </p>
-        <p v-if="liq.pendiente > 0">
-          <span class="text-ink-muted">Falta por recoger</span>
-          <span class="cifra ml-2">{{ pesos(liq.pendiente) }}</span>
+        <p v-if="liq.balance.falta > 0">
+          <span class="text-ink-muted">Falta</span>
+          <span class="cifra ml-2 text-warning-subtle-fg">{{ pesos(liq.balance.falta) }}</span>
         </p>
-        <p v-else-if="liq.lineas.length" class="text-success-subtle-fg">Todo el mundo pagó.</p>
+        <!-- Falta y sobra se muestran aparte: dos personas pueden deber
+             mientras a una hay que devolverle, y un neto lo esconderia -->
+        <p v-if="liq.balance.sobra > 0">
+          <span class="text-ink-muted">Hay que devolver</span>
+          <span class="cifra ml-2 text-primary">{{ pesos(liq.balance.sobra) }}</span>
+        </p>
+        <p
+          v-if="liq.lineas.length && liq.balance.falta === 0 && liq.balance.sobra === 0"
+          class="text-success-subtle-fg"
+        >
+          Las cuentas están saldadas.
+        </p>
+        <p class="text-xs text-ink-subtle">
+          {{ liq.balance.alDia }} de {{ liq.lineas.length }} al día
+        </p>
       </div>
     </BandaBalance>
 
@@ -74,7 +95,100 @@ const residuoDe = (huespedId: number) =>
         descripcion="Confirma huéspedes y las cuentas aparecen solas."
       />
 
-      <UiTabla v-else>
+      <!-- Móvil: nueve columnas no caben en un teléfono, y esta pantalla se mira
+           casi siempre desde el teléfono. Lo que importa parado en la finca es
+           cuánto le toca, cuánto ha puesto y cuánto falta; el desglose por
+           concepto se abre a demanda. -->
+      <ul v-else class="divide-y divide-[--line] md:hidden">
+        <li v-for="l in liq.lineas" :key="l.huespedId" :class="claseDestello(l.huespedId)">
+          <div class="flex flex-col gap-3 px-4 py-3">
+            <div class="flex items-start justify-between gap-3">
+              <button
+                type="button"
+                class="group flex items-center gap-1.5 text-left font-medium"
+                :aria-expanded="desgloseDe === l.huespedId"
+                @click="desgloseDe = desgloseDe === l.huespedId ? null : l.huespedId"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  class="size-3 shrink-0 text-ink-subtle transition-transform"
+                  :class="desgloseDe === l.huespedId ? 'rotate-90' : ''"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  aria-hidden="true"
+                >
+                  <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="group-hover:underline">{{ l.nombre }}</span>
+                <span
+                  v-for="(r, k) in residuoDe(l.huespedId)"
+                  :key="k"
+                  class="text-2xs text-ink-subtle"
+                >+{{ r.pesos }}</span>
+              </button>
+
+              <label class="flex shrink-0 items-center gap-2 text-xs text-ink-muted">
+                <input
+                  type="checkbox"
+                  class="size-4 accent-primary"
+                  :checked="l.pagoRealizado"
+                  :aria-label="`Marcar la cuenta de ${l.nombre} como saldada`"
+                  @change="marcarPago(l.huespedId, ($event.target as HTMLInputElement).checked)"
+                >
+                Saldado
+              </label>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-sm">
+              <div>
+                <p class="text-2xs tracking-wide text-ink-subtle uppercase">Le toca</p>
+                <p class="tabular font-semibold">{{ pesos(l.total) }}</p>
+              </div>
+              <div>
+                <p class="text-2xs tracking-wide text-ink-subtle uppercase">Ha puesto</p>
+                <p class="tabular" :class="l.abonado ? '' : 'text-ink-subtle'">
+                  {{ pesos(l.abonado) }}
+                </p>
+              </div>
+              <div>
+                <p class="text-2xs tracking-wide text-ink-subtle uppercase">
+                  {{ l.saldo < 0 ? 'Le sobra' : 'Falta' }}
+                </p>
+                <p
+                  class="tabular"
+                  :class="l.saldo > 0 ? 'text-warning-subtle-fg' : l.saldo < 0 ? 'text-primary' : 'text-success-subtle-fg'"
+                >
+                  <template v-if="l.saldo === 0">al día</template>
+                  <template v-else>{{ pesos(Math.abs(l.saldo)) }}</template>
+                </p>
+              </div>
+            </div>
+
+            <div v-if="desgloseDe === l.huespedId" class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-muted">
+              <span>Finca <span class="tabular text-ink">{{ pesos(l.finca) }}</span></span>
+              <span>Mercado <span class="tabular text-ink">{{ pesos(l.mercado) }}</span></span>
+              <span>Licor <span class="tabular" :class="l.licor ? 'text-ink' : ''">{{ pesos(l.licor) }}</span></span>
+              <span>Transporte <span class="tabular" :class="l.transporte ? 'text-ink' : ''">{{ pesos(l.transporte) }}</span></span>
+            </div>
+
+            <UiBoton
+              variante="fantasma"
+              tamano="sm"
+              class="self-start"
+              @click="abonosDe = abonosDe === l.huespedId ? null : l.huespedId"
+            >
+              {{ abonosDe === l.huespedId ? 'Cerrar abonos' : 'Abonos' }}
+            </UiBoton>
+          </div>
+
+          <div v-if="abonosDe === l.huespedId" class="border-t border-line bg-sunken px-4 py-4">
+            <AbonosHuesped :huesped="l" @cambio="refresh()" @cerrar="abonosDe = null" />
+          </div>
+        </li>
+      </ul>
+
+      <UiTabla v-if="liq.lineas.length" class="hidden md:block">
         <thead>
           <tr class="border-b border-line bg-sunken text-xs tracking-wide text-ink-muted uppercase">
             <th class="px-4 py-2.5 text-left font-medium">Huésped</th>
@@ -82,14 +196,15 @@ const residuoDe = (huespedId: number) =>
             <th class="px-4 py-2.5 text-right font-medium">Mercado</th>
             <th class="px-4 py-2.5 text-right font-medium">Licor</th>
             <th class="px-4 py-2.5 text-right font-medium">Transporte</th>
-            <th class="px-4 py-2.5 text-right font-medium">Total</th>
-            <th class="px-4 py-2.5 text-center font-medium">Pagó</th>
+            <th class="px-4 py-2.5 text-right font-medium">Le toca</th>
+            <th class="px-4 py-2.5 text-right font-medium">Ha puesto</th>
+            <th class="px-4 py-2.5 text-right font-medium">Falta / sobra</th>
+            <th class="px-4 py-2.5 text-center font-medium">Saldado</th>
           </tr>
         </thead>
         <tbody>
+          <template v-for="l in liq.lineas" :key="l.huespedId">
           <tr
-            v-for="l in liq.lineas"
-            :key="l.huespedId"
             class="border-b border-line transicion-suave hover:bg-sunken"
             :class="claseDestello(l.huespedId)"
           >
@@ -113,16 +228,42 @@ const residuoDe = (huespedId: number) =>
               {{ pesos(l.transporte) }}
             </td>
             <td class="tabular px-4 py-2.5 text-right font-semibold">{{ pesos(l.total) }}</td>
+            <td class="px-4 py-2.5 text-right">
+              <button
+                type="button"
+                class="tabular hover:underline"
+                :class="l.abonado ? '' : 'text-ink-subtle'"
+                title="Ver y registrar abonos"
+                @click="abonosDe = abonosDe === l.huespedId ? null : l.huespedId"
+              >
+                {{ pesos(l.abonado) }}
+              </button>
+            </td>
+            <td
+              class="tabular px-4 py-2.5 text-right"
+              :class="l.saldo > 0 ? 'text-warning-subtle-fg' : l.saldo < 0 ? 'text-primary' : 'text-success-subtle-fg'"
+            >
+              <template v-if="l.saldo === 0">al día</template>
+              <template v-else>
+                {{ l.saldo > 0 ? '' : '+' }}{{ pesos(Math.abs(l.saldo)) }}
+              </template>
+            </td>
             <td class="px-4 py-2.5 text-center">
               <input
                 type="checkbox"
                 class="size-4 accent-primary"
                 :checked="l.pagoRealizado"
-                :aria-label="`Marcar pago de ${l.nombre}`"
+                :aria-label="`Marcar la cuenta de ${l.nombre} como saldada`"
                 @change="marcarPago(l.huespedId, ($event.target as HTMLInputElement).checked)"
               >
             </td>
           </tr>
+          <tr v-if="abonosDe === l.huespedId" class="border-b border-line bg-sunken">
+            <td colspan="9" class="px-4 py-4">
+              <AbonosHuesped :huesped="l" @cambio="refresh()" @cerrar="abonosDe = null" />
+            </td>
+          </tr>
+          </template>
         </tbody>
         <tfoot>
           <tr class="regla-total font-semibold">
@@ -132,6 +273,13 @@ const residuoDe = (huespedId: number) =>
             <td class="tabular px-4 py-3 text-right">{{ pesos(liq.costos.licor) }}</td>
             <td class="tabular px-4 py-3 text-right">{{ pesos(liq.costos.transporte) }}</td>
             <td class="tabular px-4 py-3 text-right">{{ pesos(liq.costos.total) }}</td>
+            <td class="tabular px-4 py-3 text-right">{{ pesos(liq.recaudado) }}</td>
+            <td class="tabular px-4 py-3 text-right">
+              <span v-if="liq.balance.falta" class="text-warning-subtle-fg">
+                {{ pesos(liq.balance.falta) }}
+              </span>
+              <span v-else class="text-success-subtle-fg">al día</span>
+            </td>
             <td class="px-4 py-3 text-center text-xs font-normal text-ink-muted">
               {{ liq.lineas.filter((l) => l.pagoRealizado).length }}/{{ liq.lineas.length }}
             </td>
@@ -139,6 +287,11 @@ const residuoDe = (huespedId: number) =>
         </tfoot>
       </UiTabla>
     </UiTarjeta>
+
+    <p v-if="liq.lineas.length" class="text-xs text-ink-subtle">
+      «Saldado» se marca solo cuando los abonos anotados cubren la cuota, y se desmarca si se borra
+      uno. A quien pagó por fuera y no tiene abonos anotados se le marca a mano.
+    </p>
 
     <p v-if="liq.residuos.length" class="text-xs text-ink-subtle">
       Al repartir en partes iguales sobran pesos sueltos que no se pueden partir. Se reparten de a uno

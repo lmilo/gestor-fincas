@@ -1,5 +1,5 @@
-import { and, asc, desc, eq } from 'drizzle-orm'
-import { calcularItem, costearItem, resumirLista } from './calculo'
+import { and, asc, desc, eq, sql } from 'drizzle-orm'
+import { calcularItem, costearItem, evaluarPresupuesto, resumirLista } from './calculo'
 import type { HuespedCalculo, ItemCalculo, VehiculoCalculo } from './calculo'
 
 /**
@@ -124,6 +124,21 @@ export async function cargarVehiculos(paseoId: number): Promise<VehiculoCalculo[
   }))
 }
 
+/** Cuánto lleva abonado cada huésped del paseo, por id */
+export async function cargarAbonos(paseoId: number): Promise<Record<number, number>> {
+  const filas = await useDb()
+    .select({
+      huespedId: abonos.huespedId,
+      total: sql<number>`coalesce(sum(${abonos.monto}), 0)::int`
+    })
+    .from(abonos)
+    .innerJoin(huespedes, eq(huespedes.id, abonos.huespedId))
+    .where(eq(huespedes.paseoId, paseoId))
+    .groupBy(abonos.huespedId)
+
+  return Object.fromEntries(filas.map((f) => [f.huespedId, f.total]))
+}
+
 /** Lista de compra ya calculada y costeada: lo que consumen mercado y licor */
 export async function armarLista(paseoId: number, tipo: 'mercado' | 'licor') {
   const [paseo, gente, items, listaTiendas] = await Promise.all([
@@ -138,9 +153,13 @@ export async function armarLista(paseoId: number, tipo: 'mercado' | 'licor') {
     costearItem(calcularItem(item, gente, paseo.diasConsumo), item, tiendaIds)
   )
 
+  const resumen = resumirLista(costeados, tiendaIds)
+  const presupuesto = tipo === 'licor' ? paseo.presupuestoLicor : paseo.presupuestoMercado
+
   return {
     tiendas: listaTiendas,
     diasConsumo: paseo.diasConsumo,
-    ...resumirLista(costeados, tiendaIds)
+    ...resumen,
+    presupuesto: evaluarPresupuesto(presupuesto, resumen.totalComprado, resumen.totalEfectivo)
   }
 }

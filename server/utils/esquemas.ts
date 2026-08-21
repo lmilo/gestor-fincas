@@ -35,6 +35,8 @@ export const paseoActualizar = z
     transporteMontoGlobal: montoPesos.optional(),
     transporteValorPersona: montoPesos.optional(),
     prorrateoLicor: z.enum(['todos', 'solo_bebedores']).optional(),
+    presupuestoMercado: montoPesos.optional(),
+    presupuestoLicor: montoPesos.optional(),
     notas: z.string().trim().max(2000).nullish()
   })
   .refine((d) => !d.fechaInicio || !d.fechaFin || d.fechaFin >= d.fechaInicio, {
@@ -170,4 +172,24 @@ export const vehiculoActualizar = vehiculoCampos.partial()
 
 export const pasajeros = z.object({
   huespedIds: z.array(z.coerce.number().int().positive())
+})
+
+/** Un abono es plata que entró: monto, cuándo y cómo */
+export const abonoCrear = z.object({
+  monto: montoPesos.refine((v) => v > 0, 'El abono tiene que ser mayor que cero'),
+  fecha: fechaIso,
+  metodo: z.string().trim().max(40).nullish(),
+  notas: z.string().trim().max(200).nullish()
+})
+
+export const catalogoCrear = z.object({
+  nombre: z.string().trim().min(2, 'Ponle un nombre al catálogo').max(80),
+  descripcion: z.string().trim().max(200).nullish(),
+  productoIds: z.array(z.coerce.number().int().positive()).default([])
+})
+
+export const catalogoActualizar = z.object({
+  nombre: z.string().trim().min(2).max(80).optional(),
+  descripcion: z.string().trim().max(200).nullish(),
+  productoIds: z.array(z.coerce.number().int().positive()).optional()
 })

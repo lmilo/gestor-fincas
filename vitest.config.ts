@@ -11,6 +11,9 @@ const raiz = fileURLToPath(new URL('./', import.meta.url))
  *                 comprobar que cada endpoint aplique de verdad sus guardas.
  *
  * `pnpm test` corre las dos; `pnpm test:unit` solo la rapida, para iterar.
+ *
+ * Ojo: la de integracion no convive con el dev server. Las dos construyen sobre
+ * el mismo `.nuxt` y el arranque del servidor de tests se cae con ECONNREFUSED.
  */
 export default defineConfig({
   test: {

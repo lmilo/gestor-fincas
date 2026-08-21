@@ -213,14 +213,29 @@ describe('liquidar', () => {
   })
 
   describe('recaudo', () => {
-    it('suma lo pagado y deja ver lo que falta', () => {
+    /**
+     * Antes el recaudo se calculaba sumando la cuota de quien tuviera el check
+     * de pagado. Eso daba por bueno un supuesto que no se cumple: que quien
+     * está marcado pagó exactamente su cuota, ni un peso más ni menos.
+     *
+     * Ahora sale de los abonos registrados, que es plata que de verdad entró.
+     * El check pasó a significar otra cosa: "esta cuenta está cerrada".
+     */
+    it('suma los abonos registrados y deja ver lo que falta', () => {
       const gente = [
-        huesped({ id: 1, nombreCompleto: 'Ana', pagoRealizado: true }),
-        huesped({ id: 2, nombreCompleto: 'Beto', pagoRealizado: false })
+        huesped({ id: 1, nombreCompleto: 'Ana' }),
+        huesped({ id: 2, nombreCompleto: 'Beto' })
       ]
-      const r = correr({ gente, costoFinca: 400000 })
+      const r = correr({ gente, costoFinca: 400000, abonadoPorHuesped: { 1: 200000 } })
       expect(r.recaudado).toBe(200000)
       expect(r.pendiente).toBe(200000)
+    })
+
+    it('un check sin abono registrado no cuenta como plata recibida', () => {
+      const gente = [huesped({ id: 1, pagoRealizado: true }), huesped({ id: 2 })]
+      const r = correr({ gente, costoFinca: 400000 })
+      expect(r.recaudado).toBe(0)
+      expect(r.pendiente).toBe(400000)
     })
   })
 
@@ -229,5 +244,73 @@ describe('liquidar', () => {
     expect(r.lineas).toHaveLength(0)
     expect(r.confirmados).toBe(0)
     expect(Number.isFinite(r.costos.total)).toBe(true)
+  })
+})
+
+/**
+ * Abonos y saldos.
+ *
+ * El pago empezó siendo un sí/no, y con un grupo que paga junto alcanzaba. En la
+ * práctica la plata entra de a poco, y sin registro nadie sabe cuánto lleva
+ * puesto cada uno. El saldo se calcula: la cuota cambia cada vez que se agrega
+ * un producto, así que guardarlo sería garantizar que quede viejo.
+ */
+describe('abonos y saldo por huésped', () => {
+  const tres = [
+    huesped({ id: 1, nombreCompleto: 'Ana' }),
+    huesped({ id: 2, nombreCompleto: 'Beto' }),
+    huesped({ id: 3, nombreCompleto: 'Caro' })
+  ]
+
+  it('sin abonos, cada uno debe su cuota completa', () => {
+    const r = correr({ gente: tres, costoFinca: 900000 })
+    expect(r.lineas.map((l) => l.saldo)).toEqual([300000, 300000, 300000])
+    expect(r.balance.falta).toBe(900000)
+    expect(r.balance.sobra).toBe(0)
+    expect(r.recaudado).toBe(0)
+  })
+
+  it('un abono parcial baja el saldo sin cerrarlo', () => {
+    const r = correr({ gente: tres, costoFinca: 900000, abonadoPorHuesped: { 1: 100000 } })
+    const ana = r.lineas.find((l) => l.nombre === 'Ana')!
+    expect(ana.abonado).toBe(100000)
+    expect(ana.saldo).toBe(200000)
+    expect(r.recaudado).toBe(100000)
+    expect(r.balance.falta).toBe(800000)
+  })
+
+  it('quien paga exacto queda al día', () => {
+    const r = correr({ gente: tres, costoFinca: 900000, abonadoPorHuesped: { 2: 300000 } })
+    expect(r.lineas.find((l) => l.nombre === 'Beto')!.saldo).toBe(0)
+    expect(r.balance.alDia).toBe(1)
+  })
+
+  it('quien puso de más aparece con saldo negativo: hay que devolverle', () => {
+    const r = correr({ gente: tres, costoFinca: 900000, abonadoPorHuesped: { 3: 500000 } })
+    expect(r.lineas.find((l) => l.nombre === 'Caro')!.saldo).toBe(-200000)
+    expect(r.balance.sobra).toBe(200000)
+  })
+
+  it('falta y sobra se reportan aparte, no como un neto', () => {
+    // Dos deben y uno puso de más: un neto de cero escondería que hay plata
+    // por devolver y plata por cobrar al mismo tiempo.
+    const r = correr({
+      gente: tres,
+      costoFinca: 900000,
+      abonadoPorHuesped: { 1: 0, 2: 0, 3: 900000 }
+    })
+    expect(r.balance.falta).toBe(600000)
+    expect(r.balance.sobra).toBe(600000)
+  })
+
+  it('lo recaudado son los abonos, no las cuotas de quien tiene el check', () => {
+    // Alguien puede estar marcado como pagado sin abono registrado, y al revés
+    const conCheck = [
+      huesped({ id: 1, nombreCompleto: 'Ana', pagoRealizado: true }),
+      huesped({ id: 2, nombreCompleto: 'Beto' })
+    ]
+    const r = correr({ gente: conCheck, costoFinca: 400000, abonadoPorHuesped: { 2: 50000 } })
+    expect(r.recaudado).toBe(50000)
+    expect(r.lineas.find((l) => l.nombre === 'Ana')!.saldo).toBe(200000)
   })
 })
