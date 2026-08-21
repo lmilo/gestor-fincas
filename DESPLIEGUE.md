@@ -71,8 +71,12 @@ formal que un `no-reply@tudominio`, y funciona igual.
 Con registro abierto no hay que sembrar nada: entra a la URL, dale **Crear
 cuenta**, confirma el correo que te llega, y ya. Desde ahí invitas a los demás.
 
-La semilla (`pnpm db:seed`) es solo para desarrollo. En producción **sí conviene
-correrla una vez** para tener los 66 productos y las 3 tiendas, o el catálogo
+Los **catálogos de fábrica** (Asado, Sancocho, Solo lo esencial…) se siembran
+solos al arrancar, junto a las migraciones: son datos de referencia y sin consola
+no había otra forma de ponerlos. Necesitan que los productos ya estén; si no
+están, el arranque lo dice en el log y no deja nada a medias.
+
+Los **productos y las tiendas** sí hay que sembrarlos una vez, o el catálogo
 arranca vacío. Sin consola en el plan gratuito, la vía es local:
 
 ```bash

@@ -1,7 +1,8 @@
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
+import { contarCatalogosDeFabrica, sembrarCatalogosDeFabrica } from '../db/seed-catalogos'
 
 /**
- * Aplica las migraciones al arrancar.
+ * Aplica las migraciones al arrancar, y deja puestos los catalogos de fabrica.
  *
  * En el plan gratuito de Render no hay consola para correr un comando a mano, y
  * un despliegue con la base sin migrar deja la app rota. Migrar al arrancar es
@@ -30,6 +31,21 @@ export default defineNitroPlugin(async () => {
   try {
     await migrate(useDb(), { migrationsFolder: './server/db/migrations' })
     console.log('[migrar] migraciones al día')
+
+    // Los catalogos de fabrica son datos de referencia, no datos de nadie: sin
+    // ellos la pestaña de catalogos arranca vacia y en el plan gratuito no hay
+    // consola para sembrarlos. El insert es idempotente contra el unique de
+    // (nombre, creadoPor) con NULLS NOT DISTINCT, asi que repetirlo no duplica.
+    const { nuevos, faltantes } = await sembrarCatalogosDeFabrica(useDb())
+    if (nuevos) {
+      console.log(`[migrar] sembrados ${nuevos} catálogos de fábrica`)
+    }
+    if (faltantes.length) {
+      console.log(`[migrar] productos que no encontré para los catálogos: ${faltantes.join(', ')}`)
+    }
+    if (!nuevos && !(await contarCatalogosDeFabrica(useDb()))) {
+      console.warn('[migrar] no hay catálogos de fábrica: ¿falta sembrar los productos?')
+    }
   } catch (e) {
     console.error('[migrar] fallaron las migraciones', e)
     // No se relanza: un fallo aqui deja la app arriba para poder leer el log en

@@ -7,6 +7,7 @@ import {
   CORREO_INTRUSO,
   closeDb,
   limpiarBase,
+  sembrarCatalogoDeFabrica,
   sembrarIntruso,
   sembrarMinimo
 } from './entorno'
@@ -248,9 +249,10 @@ describe('los catálogos temáticos son privados', () => {
   })
 
   it('los de fábrica los ve todo el mundo pero nadie los cambia', async () => {
-    const [fabrica] = (await comoDueño('/api/catalogos')).filter((c: any) => c.deFabrica)
-    if (!fabrica) return
+    const fabrica = await sembrarCatalogoDeFabrica('Asado de fábrica')
 
+    const míos = await comoDueño('/api/catalogos')
+    expect(míos.find((c: any) => c.id === fabrica.id).deFabrica).toBe(true)
     expect((await comoIntruso('/api/catalogos')).some((c: any) => c.id === fabrica.id)).toBe(true)
     await expect(
       comoDueño(`/api/catalogos/${fabrica.id}`, { method: 'PATCH', body: { nombre: 'Mío' } })

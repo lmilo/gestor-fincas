@@ -10,6 +10,7 @@ import {
   serial,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   varchar
 } from 'drizzle-orm/pg-core'
@@ -470,8 +471,15 @@ export const catalogos = pgTable(
   },
   (t) => [
     index('catalogos_creador_idx').on(t.creadoPor),
-    // Un mismo nombre puede existir una vez por persona, y una vez de fabrica
-    uniqueIndex('catalogos_nombre_por_dueno_idx').on(t.nombre, t.creadoPor)
+    /**
+     * Un mismo nombre puede existir una vez por persona, y una vez de fabrica.
+     *
+     * Va con NULLS NOT DISTINCT porque los de fabrica llevan `creadoPor` nulo, y
+     * un unique corriente considera cada nulo distinto de los demas: dejaba
+     * entrar seis «Asado» de fabrica y el `onConflictDoNothing` de la semilla no
+     * disparaba nunca. Correr la semilla dos veces duplicaba el catalogo entero.
+     */
+    unique('catalogos_nombre_por_dueno_idx').on(t.nombre, t.creadoPor).nullsNotDistinct()
   ]
 )
 

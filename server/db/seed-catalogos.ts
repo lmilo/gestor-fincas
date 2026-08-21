@@ -10,6 +10,10 @@
  * un producto de menos sigue sirviendo.
  */
 
+import { eq, isNull } from 'drizzle-orm'
+import type { useDb } from './client'
+import { catalogoProductos, catalogos, productos } from './schema'
+
 export interface CatalogoSemilla {
   nombre: string
   descripcion: string
@@ -159,3 +163,55 @@ export const CATALOGOS_SEMILLA: CatalogoSemilla[] = [
     ]
   }
 ]
+
+/**
+ * Deja los catalogos de fabrica puestos en la base. Idempotente.
+ *
+ * Se llama desde la semilla y tambien al arrancar en produccion: en el plan
+ * gratuito de Render no hay consola para correr un comando a mano, asi que un
+ * despliegue nuevo se quedaba con la pestaña de catalogos vacia y sin forma de
+ * llenarla que no fuera pasarse la cadena de conexion por fuera.
+ *
+ * Depende de que los productos ya esten sembrados: los catalogos los buscan por
+ * nombre. Sin productos no inserta nada y no deja el catalogo a medias.
+ */
+export async function sembrarCatalogosDeFabrica(db: ReturnType<typeof useDb>) {
+  const todos = await db.select({ id: productos.id, nombre: productos.nombre }).from(productos)
+  if (!todos.length) return { nuevos: 0, faltantes: [] as string[] }
+
+  const idPorNombre = new Map(todos.map((p) => [p.nombre, p.id]))
+  const faltantes: string[] = []
+  let nuevos = 0
+
+  for (const c of CATALOGOS_SEMILLA) {
+    const [cat] = await db
+      .insert(catalogos)
+      .values({ nombre: c.nombre, descripcion: c.descripcion, creadoPor: null })
+      .onConflictDoNothing({ target: [catalogos.nombre, catalogos.creadoPor] })
+      .returning({ id: catalogos.id })
+
+    if (!cat) continue // ya existia: no se le tocan los productos
+    nuevos++
+
+    const ids = c.productos.map((n) => idPorNombre.get(n)).filter((v): v is number => Boolean(v))
+    faltantes.push(...c.productos.filter((n) => !idPorNombre.has(n)))
+
+    if (ids.length) {
+      await db
+        .insert(catalogoProductos)
+        .values(ids.map((productoId) => ({ catalogoId: cat.id, productoId })))
+        .onConflictDoNothing()
+    }
+  }
+
+  return { nuevos, faltantes: [...new Set(faltantes)] }
+}
+
+/** Cuantos catalogos de fabrica hay ya, para no hablar cuando no hay nada que decir */
+export async function contarCatalogosDeFabrica(db: ReturnType<typeof useDb>) {
+  const filas = await db
+    .select({ id: catalogos.id })
+    .from(catalogos)
+    .where(isNull(catalogos.creadoPor))
+  return filas.length
+}

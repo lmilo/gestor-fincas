@@ -206,9 +206,9 @@ pnpm test:unit   # 79 — el motor de cálculo y los esquemas, en milisegundos
 pnpm test:api    # 91 — la app real contra una base aparte
 ```
 
-**Baja el dev server antes de `pnpm test`.** La suite de integración levanta su
-propia instancia de Nuxt sobre el mismo `.nuxt`, y con el dev server encima
-reconstruyendo por HMR el arranque se cae con `ECONNREFUSED`.
+**Si la suite de integración falla con `ECONNREFUSED`, baja el dev server.** Las
+dos levantan Nuxt sobre el mismo `.nuxt` y compiten: el servidor de tests a veces
+no alcanza a arrancar. Con el dev server abajo la suite además tarda un tercio.
 
 **`tests/api/aislamiento.spec.ts` es el más importante del repositorio.** Recorre
 los 30 endpoints que reciben un `paseoId` con una cuenta ajena y exige 404 en

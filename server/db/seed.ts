@@ -1,11 +1,9 @@
 import bcrypt from 'bcryptjs'
 import { and, eq, isNull, like, sql } from 'drizzle-orm'
 import { closeDb, useDb } from './client'
-import { CATALOGOS_SEMILLA } from './seed-catalogos'
+import { sembrarCatalogosDeFabrica } from './seed-catalogos'
 import { PRODUCTOS_SEMILLA } from './seed-productos'
 import {
-  catalogoProductos,
-  catalogos,
   fincas,
   paseos,
   productos,
@@ -70,39 +68,12 @@ await db
   .onConflictDoNothing({ target: productos.nombre })
 
 // ─── Catálogos de fábrica ───
-// creadoPor nulo: los ve todo el mundo y nadie los edita. Se resuelven los
-// nombres contra los productos ya sembrados; un nombre que no exista se ignora
-// en lugar de romper la semilla, porque un catálogo con un producto de menos
-// sigue sirviendo.
-const todosLosProductos = await db
-  .select({ id: productos.id, nombre: productos.nombre })
-  .from(productos)
-const idPorNombre = new Map(todosLosProductos.map((p) => [p.nombre, p.id]))
-
-let catalogosNuevos = 0
-for (const c of CATALOGOS_SEMILLA) {
-  const [cat] = await db
-    .insert(catalogos)
-    .values({ nombre: c.nombre, descripcion: c.descripcion, creadoPor: null })
-    .onConflictDoNothing({ target: [catalogos.nombre, catalogos.creadoPor] })
-    .returning({ id: catalogos.id })
-
-  if (!cat) continue // ya existía: no se le tocan los productos
-  catalogosNuevos++
-
-  const ids = c.productos.map((n) => idPorNombre.get(n)).filter((v): v is number => Boolean(v))
-  const faltantes = c.productos.filter((n) => !idPorNombre.has(n))
-  if (faltantes.length) {
-    console.log(`  · "${c.nombre}": no encontré ${faltantes.join(', ')}`)
-  }
-  if (ids.length) {
-    await db
-      .insert(catalogoProductos)
-      .values(ids.map((productoId) => ({ catalogoId: cat.id, productoId })))
-      .onConflictDoNothing()
-  }
+// La misma función que corre al arrancar en producción, para que no haya dos
+// versiones de la misma semilla divergiendo.
+const { nuevos: catalogosNuevos, faltantes } = await sembrarCatalogosDeFabrica(db)
+if (faltantes.length) {
+  console.log(`  · catálogos: no encontré ${faltantes.join(', ')}`)
 }
-
 if (catalogosNuevos) {
   console.log(`Sembrados ${catalogosNuevos} catálogos de fábrica.`)
 }

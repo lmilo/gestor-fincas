@@ -2,6 +2,8 @@ import bcrypt from 'bcryptjs'
 import { sql } from 'drizzle-orm'
 import { closeDb, useDb } from '../../server/db/client'
 import {
+  catalogoProductos,
+  catalogos,
   fincas,
   huespedes,
   invitaciones,
@@ -33,8 +35,8 @@ export async function limpiarBase() {
   await db.execute(sql`
     truncate ${vehiculoPasajeros}, ${vehiculos}, ${paseoItems}, ${precios},
              ${huespedes}, ${paseoFincas}, ${invitaciones}, ${paseoColaboradores},
-             ${tokensCuenta}, ${paseos}, ${fincas}, ${productos},
-             ${tiendas}, ${usuarios}
+             ${tokensCuenta}, ${paseos}, ${fincas}, ${catalogoProductos},
+             ${catalogos}, ${productos}, ${tiendas}, ${usuarios}
     restart identity cascade
   `)
 }
@@ -115,3 +117,17 @@ export async function sembrarIntruso() {
 export const CORREO_INTRUSO = 'intruso@gestor-fincas.local'
 
 export { closeDb, useDb }
+
+/**
+ * Un catalogo de fabrica, para probar que se ve desde cualquier cuenta y que
+ * nadie lo edita. Va aparte de `sembrarMinimo` porque no todos los tests lo
+ * necesitan, y `limpiarBase` los borra: antes se colaban de una suite a otra y
+ * el test pasaba sin comprobar nada.
+ */
+export async function sembrarCatalogoDeFabrica(nombre = 'Asado') {
+  const [cat] = await useDb()
+    .insert(catalogos)
+    .values({ nombre, descripcion: 'Catálogo de fábrica de prueba', creadoPor: null })
+    .returning({ id: catalogos.id })
+  return cat
+}
