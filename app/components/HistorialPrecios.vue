@@ -46,7 +46,7 @@ async function alternarIgnorado(id: number, ignorado: boolean) {
       <thead>
         <tr class="border-b border-line bg-sunken text-xs tracking-wide text-ink-muted uppercase">
           <th class="px-4 py-2.5 text-left font-medium">Tienda</th>
-          <th class="px-4 py-2.5 text-right font-medium">Precio</th>
+          <th class="px-4 py-2.5 text-center font-medium">Precio</th>
           <th class="px-4 py-2.5 text-left font-medium">Cuándo</th>
           <th class="px-4 py-2.5 text-left font-medium">Quién y de dónde</th>
           <th class="px-4 py-2.5"></th>
@@ -60,7 +60,7 @@ async function alternarIgnorado(id: number, ignorado: boolean) {
           :class="p.ignorado ? 'opacity-50' : ''"
         >
           <td class="px-4 py-2">{{ p.tienda }}</td>
-          <td class="cifra px-4 py-2 text-right">
+          <td class="cifra px-4 py-2 text-center">
             {{ pesos(p.valor) }}
             <span v-if="p.ignorado" class="ml-1 text-2xs font-normal text-ink-subtle">ignorado</span>
           </td>

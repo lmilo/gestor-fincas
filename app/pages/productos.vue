@@ -295,12 +295,12 @@ async function guardarPrecio() {
         <thead>
           <tr class="border-b border-line bg-sunken text-xs tracking-wide text-ink-muted uppercase">
             <th class="px-4 py-2.5 text-left font-medium">Producto</th>
-            <th class="px-4 py-2.5 text-right font-medium">Ración/persona/día</th>
+            <th class="px-4 py-2.5 text-center font-medium">Ración/persona/día</th>
             <th class="px-4 py-2.5 text-left font-medium">Presentación</th>
             <th
               v-for="t in listaTiendas"
               :key="t.id"
-              class="px-4 py-2.5 text-right font-medium"
+              class="px-4 py-2.5 text-center font-medium"
               :class="CLASE_TIENDA[t.slug]"
             >
               {{ t.nombre }}
@@ -319,11 +319,11 @@ async function guardarPrecio() {
               {{ p.nombre }}
               <UiInsignia v-if="p.excluyeVegetarianos" class="ml-1">sin veg.</UiInsignia>
             </td>
-            <td class="tabular px-4 py-2 text-right whitespace-nowrap">
+            <td class="tabular px-4 py-2 text-center whitespace-nowrap">
               {{ p.racionPorPersonaDia }} {{ p.unidadMedida }}
             </td>
             <td class="px-4 py-2 text-ink-muted">{{ p.presentacionNombre }}</td>
-            <td v-for="t in listaTiendas" :key="t.id" class="tabular px-4 py-2 text-right whitespace-nowrap">
+            <td v-for="t in listaTiendas" :key="t.id" class="tabular px-4 py-2 text-center whitespace-nowrap">
               <template v-if="precioDe(p, t.id)">
                 {{ pesos(precioDe(p, t.id).valor) }}
                 <div

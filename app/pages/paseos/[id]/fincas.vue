@@ -200,10 +200,10 @@ const mejorPorConfirmado = computed(() => {
         <thead>
           <tr class="border-b border-line bg-sunken text-xs tracking-wide text-ink-muted uppercase">
             <th class="px-4 py-2.5 text-left font-medium">Finca</th>
-            <th class="px-4 py-2.5 text-right font-medium">Cupo</th>
-            <th class="px-4 py-2.5 text-right font-medium">Valor total</th>
-            <th class="px-4 py-2.5 text-right font-medium">Si se llena</th>
-            <th class="px-4 py-2.5 text-right font-medium">Con los que van</th>
+            <th class="px-4 py-2.5 text-center font-medium">Cupo</th>
+            <th class="px-4 py-2.5 text-center font-medium">Valor total</th>
+            <th class="px-4 py-2.5 text-center font-medium">Si se llena</th>
+            <th class="px-4 py-2.5 text-center font-medium">Con los que van</th>
             <th class="px-4 py-2.5 text-left font-medium">Estado</th>
             <th class="px-4 py-2.5 text-right font-medium">Acciones</th>
           </tr>
@@ -224,8 +224,8 @@ const mejorPorConfirmado = computed(() => {
               </div>
               <div v-if="c.ubicacion" class="text-2xs text-ink-subtle">{{ c.ubicacion }}</div>
             </td>
-            <td class="tabular px-4 py-2.5 text-right">{{ c.capacidadPersonas }}</td>
-            <td class="tabular px-4 py-2.5 text-right">
+            <td class="tabular px-4 py-2.5 text-center">{{ c.capacidadPersonas }}</td>
+            <td class="tabular px-4 py-2.5 text-center">
               {{ pesos(c.valorTotal) }}
               <div v-if="c.modalidadValor === 'por_noche'" class="text-2xs text-ink-subtle">
                 {{ pesos(c.valorNegociado ?? c.valor) }}/noche
@@ -242,11 +242,11 @@ const mejorPorConfirmado = computed(() => {
             <!-- Dos divisiones distintas: entre el cupo dice si la finca es cara
                  o barata, entre los confirmados dice lo que pone cada uno hoy.
                  Se resalta la segunda porque es con la que se decide. -->
-            <td class="tabular px-4 py-2.5 text-right text-ink-muted">
+            <td class="tabular px-4 py-2.5 text-center text-ink-muted">
               {{ pesos(c.valorPorPersona) }}
             </td>
             <td
-              class="tabular px-4 py-2.5 text-right"
+              class="tabular px-4 py-2.5 text-center"
               :class="
                 c.valorPorConfirmado !== null && c.valorPorConfirmado === mejorPorConfirmado && c.estado !== 'descartada'
                   ? 'bg-primary-subtle font-semibold text-primary-subtle-fg'

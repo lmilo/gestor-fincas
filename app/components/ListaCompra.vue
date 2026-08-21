@@ -268,12 +268,12 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
         <thead>
           <tr class="border-b border-line bg-sunken text-xs tracking-wide text-ink-muted uppercase">
             <th class="px-4 py-2.5 text-left font-medium">Producto</th>
-            <th class="px-4 py-2.5 text-right font-medium">La cuenta da</th>
-            <th class="px-4 py-2.5 text-right font-medium">Comprar</th>
+            <th class="px-4 py-2.5 text-center font-medium">La cuenta da</th>
+            <th class="px-4 py-2.5 text-center font-medium">Comprar</th>
             <th
               v-for="t in lista.tiendas"
               :key="t.id"
-              class="px-4 py-2.5 text-right font-medium"
+              class="px-4 py-2.5 text-center font-medium"
               :class="CLASE_TIENDA[t.slug]"
             >
               {{ t.nombre }}
@@ -308,7 +308,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
 
             <!-- La cuenta por raciones es una referencia, no una orden: informa
                  cuánto daría el cálculo para que decidir sea fácil. -->
-            <td class="tabular px-4 py-2 text-right whitespace-nowrap text-ink-muted">
+            <td class="tabular px-4 py-2 text-center whitespace-nowrap text-ink-muted">
               {{ i.unidadesSugeridas }}
               <span class="text-2xs text-ink-subtle">{{ i.producto.presentacionNombre }}</span>
               <div class="text-2xs text-ink-subtle">
@@ -320,13 +320,13 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
                  presentaciones enteras porque es lo que uno decide en el
                  supermercado: seis bolsas, no 2 800 gramos. -->
             <td class="px-4 py-2">
-              <div class="flex items-center justify-end gap-1.5">
+              <div class="flex items-center justify-center gap-1.5">
                 <input
                   type="number"
                   min="0"
                   step="1"
                   inputmode="numeric"
-                  class="campo tabular h-8 w-16 rounded-[--radius-sm] border bg-surface px-2 text-right text-sm font-semibold text-ink focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/20"
+                  class="campo tabular h-8 w-16 rounded-[--radius-sm] border bg-surface px-2 text-center text-sm font-semibold text-ink focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/20"
                   :class="i.esOverride ? 'border-warning' : 'border-line'"
                   :value="editando[i.itemId] ?? i.unidades"
                   :aria-label="`Cuántas ${i.producto.presentacionNombre} de ${i.producto.nombre}`"
@@ -338,7 +338,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
                   {{ i.producto.presentacionNombre }}
                 </span>
               </div>
-              <div v-if="i.esOverride" class="mt-0.5 text-right text-2xs text-warning-subtle-fg">
+              <div v-if="i.esOverride" class="mt-0.5 text-center text-2xs text-warning-subtle-fg">
                 a mano ·
                 <button type="button" class="underline" @click="volverASugerido(i.itemId)">
                   volver a {{ i.unidadesSugeridas }}
@@ -349,7 +349,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
             <td
               v-for="t in i.porTienda"
               :key="t.tiendaId"
-              class="tabular px-4 py-2 text-right whitespace-nowrap"
+              class="tabular px-4 py-2 text-center whitespace-nowrap"
               :class="
                 t.tiendaId === i.tiendaMasBarataId && !i.sinPrecio
                   ? 'bg-primary-subtle font-semibold text-primary-subtle-fg'
@@ -361,7 +361,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
                    formulario aparte al final de la pagina no se usa. -->
               <form
                 v-if="precioEnCelda?.itemId === i.itemId && precioEnCelda?.tiendaId === t.tiendaId"
-                class="flex items-center justify-end gap-1"
+                class="flex items-center justify-center gap-1"
                 @submit.prevent="guardarPrecio"
               >
                 <input
@@ -370,7 +370,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
                   min="1"
                   inputmode="numeric"
                   autofocus
-                  class="campo tabular h-8 w-24 rounded-[--radius-sm] border border-primary bg-surface px-2 text-right text-sm text-ink focus:outline-none focus:ring-3 focus:ring-primary/20"
+                  class="campo tabular h-8 w-24 rounded-[--radius-sm] border border-primary bg-surface px-2 text-center text-sm text-ink focus:outline-none focus:ring-3 focus:ring-primary/20"
                   :aria-label="`Precio de ${i.producto.nombre} en ${tiendaNombre(t.tiendaId)}`"
                   @keyup.escape="precioEnCelda = null"
                   @blur="guardarPrecio()"
@@ -440,7 +440,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
             <td
               v-for="t in lista.porTienda"
               :key="t.tiendaId"
-              class="tabular px-4 py-3 text-right whitespace-nowrap"
+              class="tabular px-4 py-3 text-center whitespace-nowrap"
             >
               {{ pesos(t.total) }}
               <div v-if="t.parcial" class="text-2xs font-normal text-warning-subtle-fg">

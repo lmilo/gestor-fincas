@@ -250,13 +250,13 @@ const estimadoPorPresupuesto = computed(() => {
         <thead>
           <tr class="border-b border-line bg-sunken text-xs tracking-wide text-ink-muted uppercase">
             <th class="px-4 py-2.5 text-left font-medium">Huésped</th>
-            <th class="px-4 py-2.5 text-right font-medium">Finca</th>
-            <th class="px-4 py-2.5 text-right font-medium">Mercado</th>
-            <th class="px-4 py-2.5 text-right font-medium">Licor</th>
-            <th class="px-4 py-2.5 text-right font-medium">Transporte</th>
-            <th class="px-4 py-2.5 text-right font-medium">Le toca</th>
-            <th class="px-4 py-2.5 text-right font-medium">Ha puesto</th>
-            <th class="px-4 py-2.5 text-right font-medium">Falta / sobra</th>
+            <th class="px-4 py-2.5 text-center font-medium">Finca</th>
+            <th class="px-4 py-2.5 text-center font-medium">Mercado</th>
+            <th class="px-4 py-2.5 text-center font-medium">Licor</th>
+            <th class="px-4 py-2.5 text-center font-medium">Transporte</th>
+            <th class="px-4 py-2.5 text-center font-medium">Le toca</th>
+            <th class="px-4 py-2.5 text-center font-medium">Ha puesto</th>
+            <th class="px-4 py-2.5 text-center font-medium">Falta / sobra</th>
             <th class="px-4 py-2.5 text-center font-medium">Saldado</th>
           </tr>
         </thead>
@@ -277,16 +277,16 @@ const estimadoPorPresupuesto = computed(() => {
                 +{{ r.pesos }}
               </span>
             </td>
-            <td class="tabular px-4 py-2.5 text-right">{{ pesos(l.finca) }}</td>
-            <td class="tabular px-4 py-2.5 text-right">{{ pesos(l.mercado) }}</td>
-            <td class="tabular px-4 py-2.5 text-right" :class="l.licor ? '' : 'text-ink-subtle'">
+            <td class="tabular px-4 py-2.5 text-center">{{ pesos(l.finca) }}</td>
+            <td class="tabular px-4 py-2.5 text-center">{{ pesos(l.mercado) }}</td>
+            <td class="tabular px-4 py-2.5 text-center" :class="l.licor ? '' : 'text-ink-subtle'">
               {{ pesos(l.licor) }}
             </td>
-            <td class="tabular px-4 py-2.5 text-right" :class="l.transporte ? '' : 'text-ink-subtle'">
+            <td class="tabular px-4 py-2.5 text-center" :class="l.transporte ? '' : 'text-ink-subtle'">
               {{ pesos(l.transporte) }}
             </td>
-            <td class="tabular px-4 py-2.5 text-right font-semibold">{{ pesos(l.total) }}</td>
-            <td class="px-4 py-2.5 text-right">
+            <td class="tabular px-4 py-2.5 text-center font-semibold">{{ pesos(l.total) }}</td>
+            <td class="px-4 py-2.5 text-center">
               <button
                 type="button"
                 class="tabular hover:underline"
@@ -298,7 +298,7 @@ const estimadoPorPresupuesto = computed(() => {
               </button>
             </td>
             <td
-              class="tabular px-4 py-2.5 text-right"
+              class="tabular px-4 py-2.5 text-center"
               :class="l.saldo > 0 ? 'text-warning-subtle-fg' : l.saldo < 0 ? 'text-primary' : 'text-success-subtle-fg'"
             >
               <template v-if="l.saldo === 0">al día</template>
@@ -329,13 +329,13 @@ const estimadoPorPresupuesto = computed(() => {
         <tfoot>
           <tr class="regla-total font-semibold">
             <td class="px-4 py-3">Total</td>
-            <td class="tabular px-4 py-3 text-right">{{ pesos(liq.costos.finca) }}</td>
-            <td class="tabular px-4 py-3 text-right">{{ pesos(liq.costos.mercado) }}</td>
-            <td class="tabular px-4 py-3 text-right">{{ pesos(liq.costos.licor) }}</td>
-            <td class="tabular px-4 py-3 text-right">{{ pesos(liq.costos.transporte) }}</td>
-            <td class="tabular px-4 py-3 text-right">{{ pesos(liq.costos.total) }}</td>
-            <td class="tabular px-4 py-3 text-right">{{ pesos(liq.recaudado) }}</td>
-            <td class="tabular px-4 py-3 text-right">
+            <td class="tabular px-4 py-3 text-center">{{ pesos(liq.costos.finca) }}</td>
+            <td class="tabular px-4 py-3 text-center">{{ pesos(liq.costos.mercado) }}</td>
+            <td class="tabular px-4 py-3 text-center">{{ pesos(liq.costos.licor) }}</td>
+            <td class="tabular px-4 py-3 text-center">{{ pesos(liq.costos.transporte) }}</td>
+            <td class="tabular px-4 py-3 text-center">{{ pesos(liq.costos.total) }}</td>
+            <td class="tabular px-4 py-3 text-center">{{ pesos(liq.recaudado) }}</td>
+            <td class="tabular px-4 py-3 text-center">
               <span v-if="liq.balance.falta" class="text-warning-subtle-fg">
                 {{ pesos(liq.balance.falta) }}
               </span>
