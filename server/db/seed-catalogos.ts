@@ -179,7 +179,11 @@ export async function sembrarCatalogosDeFabrica(db: ReturnType<typeof useDb>) {
   const todos = await db.select({ id: productos.id, nombre: productos.nombre }).from(productos)
   if (!todos.length) return { nuevos: 0, faltantes: [] as string[] }
 
-  const idPorNombre = new Map(todos.map((p) => [p.nombre, p.id]))
+  // Un nombre puede repetirse en varios empaques —«Aguardiente» en botella y en
+  // garrafa—; el catalogo de fabrica se queda con el primero, que es el del
+  // empaque sembrado por defecto.
+  const idPorNombre = new Map<string, number>()
+  for (const p of todos) if (!idPorNombre.has(p.nombre)) idPorNombre.set(p.nombre, p.id)
   const faltantes: string[] = []
   let nuevos = 0
 

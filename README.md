@@ -116,7 +116,7 @@ public/             Iconos generados por herramientas/generar-favicon.mjs
 3. **Comparte el link** de la pestaña Huéspedes. Quien entra queda pendiente hasta que lo confirmes.
 4. **Trae un catálogo** en Mercado y Licor —«Asado», «Sancocho», «Solo lo esencial»— y quita lo que no vayas a comprar. Las cantidades se calculan solas contra los confirmados, y se pueden sobrescribir por paseo.
 5. **Pon un presupuesto** por sección: finca, mercado, licor y transporte. Avisa distinto si ya te pasaste o si te vas a pasar comprando lo que falta, y nunca bloquea: nadie queda trabado en el supermercado por un aviso.
-6. **Pon precios** en la misma celda donde se leen, o abre *Detalles* de un producto: ahí están los precios de las tres tiendas, el buscador del catálogo de Éxito y D1, y de dónde sale la cantidad sugerida.
+6. **Pon precios** en la misma celda donde se leen, o abre *Detalles* de un producto: ahí están los precios de las tres tiendas, el buscador del catálogo de Éxito y D1 —con el término editable, porque «Aguardiente» a secas devuelve veinte antes de llegar al que buscabas—, y de dónde sale la cantidad sugerida.
 7. **Liquidación** dice cuánto le toca a cada uno, desglosado, y lleva la cuenta de los abonos: cuánto ha puesto cada quien, cuánto le falta o le sobra, y cuánto falta por recoger en total.
 
 ---
@@ -149,6 +149,14 @@ revienta en runtime con `X is not defined`.
 `paseo_fincas`, con un índice único parcial que impide que haya dos. Guardarla
 también en `paseos` sería la misma verdad en dos sitios, libre de
 desincronizarse.
+
+**Un producto puede existir en varios empaques.** El único va sobre
+`(nombre, presentacion_nombre)`: «Aguardiente» en botella de 750 y en garrafa de
+2000 son cosas distintas de comprar, con precios distintos. Para dos referencias
+del mismo empaque —tapa azul y tapa roja— lo que cambia es el nombre. Ojo con el
+efecto de esto: dos productos con el mismo nombre en la lista de un paseo suman
+su ración **dos veces**, porque son filas distintas para el motor. La lista lo
+avisa en la fila, sin bloquear: a veces sí se compran los dos.
 
 **La ración sugerida sale del catálogo, no de una tabla escrita a mano.** Al
 crear un producto, el campo se prellena con la mediana de la ración de los
@@ -208,9 +216,9 @@ tres tiendas fallan, todo se captura a mano y la aplicación funciona igual.
 ## Tests
 
 ```bash
-pnpm test        # 172 tests
+pnpm test        # 173 tests
 pnpm test:unit   # 79 — el motor de cálculo y los esquemas, en milisegundos
-pnpm test:api    # 93 — la app real contra una base aparte
+pnpm test:api    # 94 — la app real contra una base aparte
 ```
 
 **Si la suite de integración falla con `ECONNREFUSED`, baja el dev server.** Las

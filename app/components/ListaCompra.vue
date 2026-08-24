@@ -128,6 +128,22 @@ const porCategoria = computed(() => {
   return [...grupos.entries()]
 })
 
+/**
+ * Nombres que aparecen mas de una vez en la lista.
+ *
+ * Un mismo producto puede existir en varios empaques —«Aguardiente» en botella y
+ * en garrafa— y son filas distintas para el motor: cada una suma su racion. Meter
+ * las dos duplica el consumo por persona sin que nadie lo note hasta que compran
+ * de mas. No se bloquea porque a veces si se compran las dos, pero se dice.
+ */
+const nombresRepetidos = computed(() => {
+  const cuenta = new Map<string, number>()
+  for (const i of lista.value?.items ?? []) {
+    cuenta.set(i.producto.nombre, (cuenta.get(i.producto.nombre) ?? 0) + 1)
+  }
+  return new Set([...cuenta].filter(([, n]) => n > 1).map(([nombre]) => nombre))
+})
+
 const tiendaNombre = (id: number) => lista.value?.tiendas.find((t) => t.id === id)?.nombre ?? ''
 const CLASE_TIENDA: Record<string, string> = {
   d1: 'text-tienda-d1',
@@ -303,6 +319,13 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
               <div class="text-2xs text-ink-subtle">
                 {{ i.producto.racionPorPersonaDia }} {{ i.producto.unidadMedida }}/persona/día
                 <template v-if="i.producto.excluyeVegetarianos"> · sin vegetarianos</template>
+              </div>
+              <div
+                v-if="nombresRepetidos.has(i.producto.nombre)"
+                class="text-2xs text-warning-subtle-fg"
+                :title="`Hay más de un ${i.producto.nombre} en esta lista y cada uno suma su ración`"
+              >
+                otro {{ i.producto.nombre }} en la lista · la cuenta suma los dos
               </div>
             </td>
 

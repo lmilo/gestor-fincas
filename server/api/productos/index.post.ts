@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     )
   } catch (e: any) {
     if (esViolacionUnica(e)) {
-      throw errorApp(409, 'Ya existe un producto con ese nombre')
+      throw errorApp(409, 'Ya existe un producto con ese nombre y ese empaque')
     }
     throw e
   }

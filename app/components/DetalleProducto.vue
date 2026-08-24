@@ -27,6 +27,12 @@ const editandoTienda = ref<number | null>(null)
 const precioNuevo = ref<number | null>(null)
 const guardando = ref(false)
 const buscando = ref(false)
+/**
+ * Que se le pide a las tiendas. Arranca con el nombre del producto y se puede
+ * cambiar: «Aguardiente» es generico y Exito devuelve veinte antes de llegar al
+ * que uno queria; «antioqueño garrafa» lo saca de primero.
+ */
+const termino = ref(item.producto.nombre)
 const candidatos = ref<any[] | null>(null)
 const estadoTiendas = ref<any[] | null>(null)
 const error = ref<string | null>(null)
@@ -73,12 +79,14 @@ async function guardarPrecio() {
 }
 
 async function buscar() {
+  if (termino.value.trim().length < 2) return
   buscando.value = true
   candidatos.value = null
   error.value = null
   try {
     const r = await $fetch<any>(`/api/productos/${item.producto.id}/buscar-precios`, {
-      method: 'POST'
+      method: 'POST',
+      body: { termino: termino.value.trim() }
     })
     candidatos.value = r.resultados
     estadoTiendas.value = r.tiendas
@@ -158,18 +166,21 @@ async function usarCandidato(c: any) {
       </section>
 
       <section>
-        <div class="mb-2 flex items-center justify-between gap-3">
-          <h3 class="text-2xs tracking-wide text-ink-subtle uppercase">Precio en cada tienda</h3>
-          <UiBoton
-            v-if="hayScraping"
-            variante="fantasma"
-            tamano="sm"
-            :cargando="buscando"
-            @click="buscar"
-          >
-            Buscar en las tiendas
+        <h3 class="mb-2 text-2xs tracking-wide text-ink-subtle uppercase">Precio en cada tienda</h3>
+
+        <form v-if="hayScraping" class="mb-3 flex items-end gap-2" @submit.prevent="buscar">
+          <UiCampo v-slot="{ id }" etiqueta="Buscar en las tiendas" class="flex-1">
+            <UiEntrada
+              :id="id"
+              v-model="termino"
+              placeholder="antioqueño garrafa"
+              @keyup.enter="buscar"
+            />
+          </UiCampo>
+          <UiBoton type="submit" :cargando="buscando" :disabled="termino.trim().length < 2">
+            Buscar
           </UiBoton>
-        </div>
+        </form>
 
         <ul class="flex flex-col divide-y divide-[--line] border-y border-line">
           <li v-for="t in item.porTienda" :key="t.tiendaId" class="flex flex-col gap-2 py-2.5">
@@ -220,7 +231,8 @@ async function usarCandidato(c: any) {
 
         <div v-if="candidatos" class="mt-3">
           <p v-if="!candidatos.length" class="text-sm text-ink-muted">
-            No encontré este producto en las tiendas que se pueden consultar. Ponle el precio a mano.
+            Nada con «{{ termino }}». Prueba con menos palabras o más específicas, o ponle el precio
+            a mano.
           </p>
           <ul v-else class="flex flex-col gap-1.5">
             <li

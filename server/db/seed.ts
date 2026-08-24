@@ -65,7 +65,7 @@ await db.insert(tiendas).values(TIENDAS).onConflictDoNothing({ target: tiendas.s
 await db
   .insert(productos)
   .values(PRODUCTOS_SEMILLA)
-  .onConflictDoNothing({ target: productos.nombre })
+  .onConflictDoNothing({ target: [productos.nombre, productos.presentacionNombre] })
 
 // ─── Catálogos de fábrica ───
 // La misma función que corre al arrancar en producción, para que no haya dos

@@ -35,6 +35,9 @@ const form = reactive(vacio())
  */
 const racionTocada = ref(false)
 
+/** De qué producto se está sacando la copia, para explicar qué hay que cambiar */
+const duplicandoDe = ref<string | null>(null)
+
 /** Las categorias que ya existen, para no acabar con «Proteinas» y «Proteínas» */
 const categoriasUsadas = computed(() =>
   [...new Set((todos.value ?? []).map((p) => p.categoria))].sort((a, b) => a.localeCompare(b, 'es'))
@@ -106,11 +109,36 @@ function precioDe(p: any, tiendaId: number) {
 function abrirEdicion(p: any) {
   editando.value = p.id
   creando.value = false
+  duplicandoDe.value = null
   Object.assign(form, {
     nombre: p.nombre, tipo: p.tipo, categoria: p.categoria, unidadMedida: p.unidadMedida,
     racionPorPersonaDia: p.racionPorPersonaDia, presentacionCantidad: p.presentacionCantidad,
     presentacionNombre: p.presentacionNombre, excluyeVegetarianos: p.excluyeVegetarianos
   })
+}
+
+/**
+ * Abre el formulario con los datos de otro producto, para cambiar solo lo que
+ * difiere: el empaque —botella de 750 y garrafa de 2000— o la referencia
+ * —tapa azul y tapa roja—. Sin esto tocaba reescribir los seis campos a mano.
+ */
+function duplicar(p: any) {
+  creando.value = true
+  editando.value = null
+  errores.value = {}
+  // La ración ya viene decidida: no se le propone otra
+  racionTocada.value = true
+  Object.assign(form, {
+    nombre: p.nombre,
+    tipo: p.tipo,
+    categoria: p.categoria,
+    unidadMedida: p.unidadMedida,
+    racionPorPersonaDia: p.racionPorPersonaDia,
+    presentacionCantidad: p.presentacionCantidad,
+    presentacionNombre: p.presentacionNombre,
+    excluyeVegetarianos: p.excluyeVegetarianos
+  })
+  duplicandoDe.value = p.nombre
 }
 
 async function guardar() {
@@ -124,6 +152,8 @@ async function guardar() {
     }
     editando.value = null
     creando.value = false
+    duplicandoDe.value = null
+    racionTocada.value = false
     Object.assign(form, vacio())
     await refresh()
   } catch (e: any) {
@@ -189,7 +219,7 @@ async function guardarPrecio() {
         </div>
         <UiBoton
           v-if="vista === 'productos'"
-          @click="creando = !creando; editando = null; racionTocada = false; Object.assign(form, vacio())"
+          @click="creando = !creando; editando = null; racionTocada = false; duplicandoDe = null; Object.assign(form, vacio())"
         >
           {{ creando ? 'Cancelar' : 'Nuevo producto' }}
         </UiBoton>
@@ -199,7 +229,14 @@ async function guardarPrecio() {
     <GestorCatalogos v-if="vista === 'catalogos'" :productos="todos ?? []" />
 
     <template v-else>
-    <UiTarjeta v-if="creando || editando" :titulo="editando ? 'Editar producto' : 'Nuevo producto'">
+    <UiTarjeta
+      v-if="creando || editando"
+      :titulo="editando ? 'Editar producto' : duplicandoDe ? `Copia de ${duplicandoDe}` : 'Nuevo producto'"
+    >
+      <p v-if="duplicandoDe" class="mb-3 text-xs text-ink-muted">
+        Cambia el empaque para tener el mismo producto en otra presentación, o el nombre para una
+        referencia distinta. Igual en las dos cosas no se puede guardar.
+      </p>
       <form class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="guardar">
         <UiCampo v-slot="{ id, invalido }" etiqueta="Nombre" :error="errores.nombre" requerido>
           <UiEntrada :id="id" v-model="form.nombre" :invalido="invalido" />
@@ -345,6 +382,7 @@ async function guardarPrecio() {
             <td class="px-4 py-2">
               <div class="flex justify-end gap-1">
                 <UiBoton variante="fantasma" tamano="sm" @click="abrirEdicion(p)">Editar</UiBoton>
+                <UiBoton variante="fantasma" tamano="sm" @click="duplicar(p)">Duplicar</UiBoton>
                 <UiBoton variante="fantasma" tamano="sm" @click="archivar(p.id)">Archivar</UiBoton>
               </div>
             </td>

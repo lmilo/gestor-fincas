@@ -324,6 +324,42 @@ describe('un paseo completo', () => {
     expect(c.valorPorConfirmado).toBe(Math.round(c.valorTotal / liq.confirmados))
   })
 
+  it('el mismo producto entra en varios empaques, no dos veces en el mismo', async () => {
+    const base = {
+      nombre: 'Aguardiente',
+      tipo: 'licor',
+      categoria: 'Destilados',
+      unidadMedida: 'ml',
+      racionPorPersonaDia: 200,
+      presentacionCantidad: 750,
+      presentacionNombre: 'botella 750 ml'
+    }
+
+    const botella = await api('/api/productos', { method: 'POST', body: base })
+
+    // Otro empaque del mismo trago: son cosas distintas de comprar, con precios
+    // distintos, y antes el nombre único dejaba meter solo una
+    const garrafa = await api('/api/productos', {
+      method: 'POST',
+      body: { ...base, presentacionCantidad: 2000, presentacionNombre: 'garrafa 2000 ml' }
+    })
+    expect(garrafa.id).not.toBe(botella.id)
+    expect(garrafa.nombre).toBe(botella.nombre)
+
+    // El mismo empaque sí choca: eso es el mismo producto dos veces
+    await expect(
+      api('/api/productos', { method: 'POST', body: base })
+    ).rejects.toMatchObject({ statusCode: 409 })
+
+    // Y renombrar uno encima del otro tampoco pasa por debajo del radar
+    await expect(
+      api(`/api/productos/${garrafa.id}`, {
+        method: 'PATCH',
+        body: { presentacionNombre: 'botella 750 ml' }
+      })
+    ).rejects.toMatchObject({ statusCode: 409 })
+  })
+
   it('un producto no se puede meter dos veces en la misma lista', async () => {
     await expect(
       api(`/api/paseos/${datos.paseo.id}/items`, {

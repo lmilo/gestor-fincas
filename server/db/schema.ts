@@ -444,7 +444,18 @@ export const productos = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
   },
   (t) => [
-    uniqueIndex('productos_nombre_idx').on(t.nombre),
+    /**
+     * El mismo producto puede existir en varios empaques.
+     *
+     * «Aguardiente» en botella de 750 y en garrafa de 2000 son cosas distintas
+     * de comprar, con precios distintos, y el nombre unico a secas dejaba meter
+     * solo una. Para dos referencias del mismo empaque —tapa azul y tapa roja—
+     * lo que cambia es el nombre, que para eso esta.
+     *
+     * Ojo: dos productos con el mismo nombre en la lista de un paseo suman su
+     * racion dos veces. La lista lo avisa.
+     */
+    unique('productos_nombre_empaque_idx').on(t.nombre, t.presentacionNombre),
     index('productos_tipo_idx').on(t.tipo)
   ]
 )

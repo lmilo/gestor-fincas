@@ -47,7 +47,11 @@ export async function buscarPrecios(
   const config = {
     timeoutMs: opciones.timeoutMs,
     userAgent: opciones.userAgent,
-    maximo: opciones.maximo ?? 6
+    // Veinte y no seis: buscando «Aguardiente» en Exito, el Antioqueño garrafa
+    // sale en la posicion 16 y con seis resultados parecia que no existiera. Y
+    // veinte y no cuarenta porque VTEX devuelve el producto completo: cuarenta
+    // son 2,5 MB de JSON por tienda, en una instancia de 512 MB.
+    maximo: opciones.maximo ?? 20
   }
 
   const consultas = listaTiendas.map(
