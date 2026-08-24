@@ -12,12 +12,14 @@
  * cierra con Escape y escapa de cualquier contenedor con overflow, que es
  * justamente lo que rompe a los popups metidos dentro de una tabla con scroll.
  */
-const { item, tiendas, diasConsumo, personasTotales } = defineProps<{
+const { item, tiendas, diasConsumo, personasTotales, paseoId } = defineProps<{
   item: any
   tiendas: { id: number; nombre: string; slug: string; soportaScraping: boolean }[]
   diasConsumo: number
   /** Confirmados del paseo, para explicar cuándo un producto cuenta a menos gente */
   personasTotales: number
+  /** Para que la copia entre de una a esta lista y no toque ir a buscarla */
+  paseoId: number
 }>()
 const emit = defineEmits<{ cerrar: []; cambio: [] }>()
 
@@ -52,6 +54,70 @@ const nombreTienda = (id: number) => tienda(id)?.nombre ?? ''
 const excluidos = computed(() => personasTotales - item.personas)
 
 const hayScraping = computed(() => tiendas.some((t) => t.soportaScraping))
+
+/**
+ * Sacar otra version de este producto sin salir de la lista.
+ *
+ * Estando armando el mercado uno ve «Aguardiente botella 750» y quiere tambien
+ * la garrafa, o la tapa roja ademas de la azul. Mandarlo al catalogo general a
+ * crearlo y despues volver a buscarlo aqui es el camino largo: la copia se crea
+ * y entra a esta lista de una.
+ *
+ * Solo se piden los tres campos que distinguen una copia. La racion, la
+ * categoria y el tipo se heredan: son el mismo trago, cambia el envase.
+ */
+const duplicando = ref(false)
+const copia = reactive({ nombre: '', presentacionCantidad: 0, presentacionNombre: '' })
+
+function abrirDuplicado() {
+  duplicando.value = true
+  error.value = null
+  Object.assign(copia, {
+    nombre: item.producto.nombre,
+    presentacionCantidad: item.producto.presentacionCantidad,
+    presentacionNombre: item.producto.presentacionNombre
+  })
+}
+
+async function guardarCopia() {
+  guardando.value = true
+  error.value = null
+  try {
+    const nuevo = await $fetch<any>('/api/productos', {
+      method: 'POST',
+      body: {
+        nombre: copia.nombre.trim(),
+        tipo: item.producto.tipo,
+        categoria: item.producto.categoria,
+        unidadMedida: item.producto.unidadMedida,
+        racionPorPersonaDia: item.producto.racionPorPersonaDia,
+        presentacionCantidad: copia.presentacionCantidad,
+        presentacionNombre: copia.presentacionNombre.trim(),
+        excluyeVegetarianos: item.producto.excluyeVegetarianos
+      }
+    })
+
+    await $fetch(`/api/paseos/${paseoId}/items`, {
+      method: 'POST',
+      body: { productoId: nuevo.id }
+    })
+
+    duplicando.value = false
+    emit('cambio')
+    dialogo.value?.close()
+  } catch (e) {
+    error.value = mensajeError(e, 'No pudimos crear la copia.')
+  } finally {
+    guardando.value = false
+  }
+}
+
+/** La copia tiene que diferenciarse en algo, si no choca contra el único */
+const copiaEsIgual = computed(
+  () =>
+    copia.nombre.trim() === item.producto.nombre &&
+    copia.presentacionNombre.trim() === item.producto.presentacionNombre
+)
 
 function abrirEdicion(tiendaId: number) {
   editandoTienda.value = tiendaId
@@ -127,13 +193,55 @@ async function usarCandidato(c: any) {
           {{ item.producto.categoria }} · {{ item.producto.presentacionNombre }}
         </p>
       </div>
-      <UiBoton variante="fantasma" tamano="sm" @click="dialogo?.close()">Cerrar</UiBoton>
+      <div class="flex shrink-0 gap-1">
+        <UiBoton variante="fantasma" tamano="sm" @click="abrirDuplicado">Duplicar</UiBoton>
+        <UiBoton variante="fantasma" tamano="sm" @click="dialogo?.close()">Cerrar</UiBoton>
+      </div>
     </div>
 
     <div class="flex flex-col gap-5 px-5 py-4">
       <!-- De dónde sale la cantidad. El número solo no convence a nadie: puesto
            como cuenta se puede discutir, y discutirlo es lo que hace que
            alguien ajuste la ración en vez de sobrescribir la cantidad. -->
+      <section v-if="duplicando" class="rounded-[--radius-sm] border border-primary/40 bg-sunken p-3">
+        <h3 class="mb-1 text-2xs tracking-wide text-ink-subtle uppercase">Otra versión de este producto</h3>
+        <p class="mb-3 text-xs text-ink-muted">
+          Cambia el empaque para otra presentación, o el nombre para otra referencia. Se queda con
+          la ración de {{ item.producto.racionPorPersonaDia }} {{ item.producto.unidadMedida }} y
+          entra a esta lista.
+        </p>
+
+        <form class="flex flex-col gap-3" @submit.prevent="guardarCopia">
+          <div class="grid gap-3 sm:grid-cols-3">
+            <UiCampo v-slot="{ id }" etiqueta="Nombre" class="sm:col-span-3">
+              <UiEntrada :id="id" v-model="copia.nombre" />
+            </UiCampo>
+            <UiCampo v-slot="{ id }" :etiqueta="`Cuánto trae (${item.producto.unidadMedida})`">
+              <UiEntrada :id="id" v-model="copia.presentacionCantidad" type="number" min="0" step="0.001" />
+            </UiCampo>
+            <UiCampo v-slot="{ id }" etiqueta="Cómo se llama el empaque" class="sm:col-span-2">
+              <UiEntrada :id="id" v-model="copia.presentacionNombre" placeholder="garrafa 2000 ml" />
+            </UiCampo>
+          </div>
+
+          <p v-if="copiaEsIgual" class="text-xs text-warning-subtle-fg">
+            Cambia el nombre o el empaque: igual en las dos cosas sería el mismo producto.
+          </p>
+
+          <div class="flex gap-2">
+            <UiBoton
+              type="submit"
+              tamano="sm"
+              :cargando="guardando"
+              :disabled="copiaEsIgual || !copia.nombre.trim() || !copia.presentacionNombre.trim()"
+            >
+              Crear y agregar a la lista
+            </UiBoton>
+            <UiBoton variante="fantasma" tamano="sm" @click="duplicando = false">Cancelar</UiBoton>
+          </div>
+        </form>
+      </section>
+
       <section>
         <h3 class="mb-2 text-2xs tracking-wide text-ink-subtle uppercase">De dónde sale la cantidad</h3>
         <p class="tabular text-sm">

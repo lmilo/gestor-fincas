@@ -156,7 +156,10 @@ desincronizarse.
 del mismo empaque —tapa azul y tapa roja— lo que cambia es el nombre. Ojo con el
 efecto de esto: dos productos con el mismo nombre en la lista de un paseo suman
 su ración **dos veces**, porque son filas distintas para el motor. La lista lo
-avisa en la fila, sin bloquear: a veces sí se compran los dos.
+avisa en la fila, sin bloquear: a veces sí se compran los dos. La copia se saca
+con *Duplicar*, en el catálogo de productos o desde el modal de un producto
+dentro del paseo —ahí la copia entra a esa lista de una, que es donde uno se da
+cuenta de que le falta la garrafa.
 
 **La ración sugerida sale del catálogo, no de una tabla escrita a mano.** Al
 crear un producto, el campo se prellena con la mediana de la ración de los

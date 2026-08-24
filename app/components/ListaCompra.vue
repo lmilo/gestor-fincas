@@ -483,6 +483,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
       :tiendas="lista.tiendas"
       :dias-consumo="lista.diasConsumo"
       :personas-totales="personas"
+      :paseo-id="paseoId"
       @cambio="refresh()"
       @cerrar="verDetalle = null"
     />
