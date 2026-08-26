@@ -349,7 +349,22 @@ async function usarCandidato(c: any) {
               class="flex items-center justify-between gap-3 rounded-[--radius-sm] border border-line px-3 py-2"
             >
               <div class="min-w-0">
-                <p class="truncate text-sm">{{ c.nombre }}</p>
+                <p class="truncate text-sm">
+                  {{ c.nombre }}
+                  <!-- El nombre que devuelve la tienda no siempre alcanza para
+                       saber si es el producto: «Aguardiente amarillo (1000 ml)»
+                       puede ser cualquiera de tres. Verlo en la tienda antes de
+                       guardarle el precio evita meter uno que no era. -->
+                  <a
+                    v-if="c.url"
+                    :href="c.url"
+                    target="_blank"
+                    rel="noopener"
+                    class="text-2xs whitespace-nowrap text-primary hover:underline"
+                  >
+                    ver en la tienda ↗
+                  </a>
+                </p>
                 <p class="text-2xs text-ink-subtle">
                   {{ nombreTienda(c.tiendaId) }} · {{ pesos(c.valor) }}
                 </p>
