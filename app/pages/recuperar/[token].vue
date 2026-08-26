@@ -48,7 +48,7 @@ async function guardar() {
         >
           <UiEntrada :id="id" v-model="password" :invalido="invalido" type="password" class="!h-11" />
         </UiCampo>
-        <p v-if="error" class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs">{{ error }}</p>
+        <p v-if="error" class="aviso rounded-(--radius-sm) border px-3 py-2 text-xs">{{ error }}</p>
         <UiBoton type="submit" :cargando="cargando" class="!h-11 w-full">Guardar y entrar</UiBoton>
       </form>
     </div>

@@ -14,7 +14,7 @@ const TONOS: Record<Tono, string> = {
 
 <template>
   <span
-    class="inline-flex items-center rounded-[--radius-sm] border px-2 py-0.5 text-2xs font-medium whitespace-nowrap"
+    class="inline-flex items-center rounded-full border px-2.5 py-1 text-2xs font-medium whitespace-nowrap"
     :class="TONOS[tono]"
   >
     <slot />

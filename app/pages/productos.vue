@@ -193,24 +193,24 @@ async function guardarPrecio() {
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <div class="flex rounded-[--radius-sm] border border-line p-0.5">
+        <div class="flex rounded-(--radius-sm) border border-line p-0.5">
           <button
             v-for="v in (['productos', 'catalogos'] as const)"
             :key="v"
             type="button"
-            class="rounded-[--radius-sm] px-3 py-1 text-xs capitalize transicion-suave"
+            class="rounded-(--radius-sm) px-3 py-1 text-xs capitalize transicion-suave"
             :class="vista === v ? 'bg-sunken font-medium' : 'text-ink-muted'"
             @click="vista = v"
           >
             {{ v === 'catalogos' ? 'Catálogos' : 'Productos' }}
           </button>
         </div>
-        <div v-if="vista === 'productos'" class="flex rounded-[--radius-sm] border border-line p-0.5">
+        <div v-if="vista === 'productos'" class="flex rounded-(--radius-sm) border border-line p-0.5">
           <button
             v-for="t in (['mercado', 'licor'] as const)"
             :key="t"
             type="button"
-            class="rounded-[--radius-sm] px-3 py-1 text-xs capitalize transicion-suave"
+            class="rounded-(--radius-sm) px-3 py-1 text-xs capitalize transicion-suave"
             :class="tipo === t ? 'bg-sunken font-medium' : 'text-ink-muted'"
             @click="tipo = t"
           >

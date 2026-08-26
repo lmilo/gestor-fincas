@@ -9,7 +9,7 @@ defineProps<{ id?: string; invalido?: boolean; disabled?: boolean }>()
     v-model="modelo"
     :disabled="disabled"
     :aria-invalid="invalido || undefined"
-    class="campo h-9 w-full rounded-[--radius-sm] border bg-surface px-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/20 disabled:opacity-60"
+    class="campo clay-hundido h-10 w-full rounded-(--radius) border bg-sunken px-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/20 disabled:opacity-60"
     :class="invalido ? 'border-danger' : 'border-line'"
   >
     <slot />

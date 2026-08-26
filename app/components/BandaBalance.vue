@@ -26,7 +26,7 @@ defineProps<{
 </script>
 
 <template>
-  <section class="rounded-[--radius] border border-line bg-surface">
+  <section class="clay rounded-(--radius-clay) border border-line/60 bg-surface">
     <div class="flex flex-wrap items-stretch gap-y-4 px-5 py-4">
       <dl class="flex min-w-0 flex-1 flex-wrap gap-x-8 gap-y-4">
         <div v-for="c in conceptos" :key="c.etiqueta" class="min-w-24">

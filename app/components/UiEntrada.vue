@@ -15,7 +15,7 @@ defineProps<{ id?: string; invalido?: boolean; type?: string; placeholder?: stri
     :step="step"
     :list="lista"
     :aria-invalid="invalido || undefined"
-    class="campo h-9 w-full rounded-[--radius-sm] border bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/20 disabled:opacity-60"
+    class="campo clay-hundido h-10 w-full rounded-(--radius) border bg-sunken px-3 text-sm text-ink placeholder:text-ink-placeholder focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/20 disabled:opacity-60"
     :class="invalido ? 'border-danger' : 'border-line'"
   >
 </template>

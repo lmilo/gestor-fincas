@@ -76,7 +76,7 @@ const estimadoPorPresupuesto = computed(() => {
   <div v-if="liq" class="flex flex-col gap-6">
     <div
       v-if="liq.avisos.sinFinca || liq.avisos.mercadoSinPrecio || liq.avisos.licorSinPrecio"
-      class="aviso flex flex-col gap-1 rounded-[--radius] border px-4 py-3 text-xs"
+      class="aviso flex flex-col gap-1 rounded-(--radius) border px-4 py-3 text-xs"
     >
       <p class="font-medium">Estas cuentas todavía están incompletas</p>
       <p v-if="liq.avisos.sinFinca">· No hay finca elegida, así que el arriendo no está sumando.</p>
@@ -155,7 +155,7 @@ const estimadoPorPresupuesto = computed(() => {
            casi siempre desde el teléfono. Lo que importa parado en la finca es
            cuánto le toca, cuánto ha puesto y cuánto falta; el desglose por
            concepto se abre a demanda. -->
-      <ul v-else class="divide-y divide-[--line] md:hidden">
+      <ul v-else class="divide-y divide-(--line) md:hidden">
         <li v-for="l in liq.lineas" :key="l.huespedId" :class="claseDestello(l.huespedId)">
           <div class="flex flex-col gap-3 px-4 py-3">
             <div class="flex items-start justify-between gap-3">

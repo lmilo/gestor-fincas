@@ -220,7 +220,7 @@ async function guardar() {
       </div>
     </form>
 
-    <p v-if="error" class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs">{{ error }}</p>
+    <p v-if="error" class="aviso rounded-(--radius-sm) border px-3 py-2 text-xs">{{ error }}</p>
 
     <!-- Lo que no se edita: de dónde salió este registro y cuándo -->
     <dl class="flex flex-wrap gap-x-8 gap-y-1 border-t border-line pt-3 text-2xs text-ink-subtle">

@@ -33,7 +33,7 @@ const sobrecupo = computed(
 
 <template>
   <div v-if="paseo" class="flex flex-col gap-6">
-    <header class="rounded-[--radius] border border-line bg-surface">
+    <header class="clay rounded-(--radius-lg) border border-line/60 bg-surface">
       <div class="flex flex-wrap items-start justify-between gap-4 px-5 pt-5">
         <div>
           <div class="flex items-center gap-3">
@@ -57,7 +57,7 @@ const sobrecupo = computed(
 
         <NuxtLink
           :to="`${base}/huespedes`"
-          class="rounded-[--radius] border border-line px-4 py-2 text-right transicion-suave hover:bg-sunken"
+          class="rounded-(--radius) border border-line px-4 py-2 text-right transicion-suave hover:bg-sunken"
         >
           <p class="text-2xs tracking-wide text-ink-muted uppercase">Confirmados</p>
           <p class="cifra text-xl" :class="sobrecupo ? 'text-danger' : ''">
@@ -71,7 +71,7 @@ const sobrecupo = computed(
 
       <p
         v-if="sobrecupo"
-        class="mx-5 mt-4 rounded-[--radius-sm] bg-danger-subtle px-3 py-2 text-xs text-danger-subtle-fg"
+        class="mx-5 mt-4 rounded-(--radius-sm) bg-danger-subtle px-3 py-2 text-xs text-danger-subtle-fg"
       >
         Hay más gente confirmada que cupos en {{ paseo.fincaElegida?.nombre }}.
       </p>

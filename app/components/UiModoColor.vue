@@ -9,7 +9,7 @@ function alternar() {
 <template>
   <button
     type="button"
-    class="pressable grid size-8 place-items-center rounded-[--radius-sm] text-ink-muted hover:bg-sunken hover:text-ink"
+    class="pressable grid size-8 place-items-center rounded-(--radius-sm) text-ink-muted hover:bg-sunken hover:text-ink"
     :aria-label="colorMode.value === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
     @click="alternar"
   >

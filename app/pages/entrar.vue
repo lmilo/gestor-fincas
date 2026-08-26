@@ -65,7 +65,7 @@ async function reenviar() {
           <UiEntrada :id="id" v-model="password" type="password" class="!h-11" />
         </UiCampo>
 
-        <div v-if="error" class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs">
+        <div v-if="error" class="aviso rounded-(--radius-sm) border px-3 py-2 text-xs">
           <p>{{ error }}</p>
           <div v-if="faltaVerificar" class="mt-2">
             <p v-if="reenviado" class="text-ink-muted">

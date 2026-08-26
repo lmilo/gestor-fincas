@@ -46,7 +46,7 @@ async function pedir() {
           <UiCampo v-slot="{ id }" etiqueta="Correo" requerido>
             <UiEntrada :id="id" v-model="email" type="email" class="!h-11" />
           </UiCampo>
-          <p v-if="error" class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs">{{ error }}</p>
+          <p v-if="error" class="aviso rounded-(--radius-sm) border px-3 py-2 text-xs">{{ error }}</p>
           <UiBoton type="submit" :cargando="cargando" class="!h-11 w-full">Mandar el enlace</UiBoton>
         </form>
         <NuxtLink to="/entrar" class="mt-6 inline-block text-sm text-ink-muted hover:text-ink">

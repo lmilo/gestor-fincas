@@ -230,7 +230,7 @@ async function montar(vehiculoId: number, huespedId: number, subir: boolean) {
         </UiTarjeta>
       </div>
 
-      <p v-if="sinCarro.length" class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs">
+      <p v-if="sinCarro.length" class="aviso rounded-(--radius-sm) border px-3 py-2 text-xs">
         Sin carro asignado: {{ sinCarro.map((h) => h.nombreCompleto).join(', ') }}. No van a pagar transporte.
       </p>
     </template>

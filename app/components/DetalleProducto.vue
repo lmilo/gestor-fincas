@@ -182,11 +182,11 @@ async function usarCandidato(c: any) {
 <template>
   <dialog
     ref="dialogo"
-    class="modal w-[min(38rem,calc(100vw-2rem))] rounded-[--radius] border border-line bg-surface p-0 text-ink backdrop:bg-black/50"
+    class="modal clay-alto w-[min(38rem,calc(100vw-2rem))] rounded-(--radius-clay) border border-line/60 bg-surface p-0 text-ink backdrop:bg-black/55"
     @close="emit('cerrar')"
     @cancel.prevent="dialogo?.close()"
   >
-    <div class="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+    <div class="flex items-start justify-between gap-4 border-b border-line/70 px-5 py-4">
       <div>
         <h2 class="text-lg font-medium">{{ item.producto.nombre }}</h2>
         <p class="text-xs text-ink-muted">
@@ -203,7 +203,7 @@ async function usarCandidato(c: any) {
       <!-- De dónde sale la cantidad. El número solo no convence a nadie: puesto
            como cuenta se puede discutir, y discutirlo es lo que hace que
            alguien ajuste la ración en vez de sobrescribir la cantidad. -->
-      <section v-if="duplicando" class="rounded-[--radius-sm] border border-primary/40 bg-sunken p-3">
+      <section v-if="duplicando" class="rounded-(--radius-sm) border border-primary/40 bg-sunken p-3">
         <h3 class="mb-1 text-2xs tracking-wide text-ink-subtle uppercase">Otra versión de este producto</h3>
         <p class="mb-3 text-xs text-ink-muted">
           Cambia el empaque para otra presentación, o el nombre para otra referencia. Se queda con
@@ -290,7 +290,7 @@ async function usarCandidato(c: any) {
           </UiBoton>
         </form>
 
-        <ul class="flex flex-col divide-y divide-[--line] border-y border-line">
+        <ul class="flex flex-col divide-y divide-(--line) border-y border-line">
           <li v-for="t in item.porTienda" :key="t.tiendaId" class="flex flex-col gap-2 py-2.5">
             <div class="flex items-center justify-between gap-3">
               <span class="text-sm font-medium" :class="CLASE_TIENDA[tienda(t.tiendaId)?.slug ?? '']">
@@ -333,7 +333,7 @@ async function usarCandidato(c: any) {
           </li>
         </ul>
 
-        <p v-if="error" class="aviso mt-2 rounded-[--radius-sm] border px-3 py-2 text-xs">
+        <p v-if="error" class="aviso mt-2 rounded-(--radius-sm) border px-3 py-2 text-xs">
           {{ error }}
         </p>
 
@@ -346,7 +346,7 @@ async function usarCandidato(c: any) {
             <li
               v-for="(c, k) in candidatos"
               :key="k"
-              class="flex items-center justify-between gap-3 rounded-[--radius-sm] border border-line px-3 py-2"
+              class="flex items-center justify-between gap-3 rounded-(--radius-sm) border border-line px-3 py-2"
             >
               <div class="min-w-0">
                 <p class="truncate text-sm">

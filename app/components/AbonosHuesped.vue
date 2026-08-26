@@ -105,10 +105,10 @@ async function borrar(id: number) {
       </div>
     </form>
 
-    <p v-if="error" class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs">{{ error }}</p>
+    <p v-if="error" class="aviso rounded-(--radius-sm) border px-3 py-2 text-xs">{{ error }}</p>
 
-    <div v-if="lista?.length" class="rounded-[--radius-sm] border border-line">
-      <ul class="divide-y divide-[--line]">
+    <div v-if="lista?.length" class="rounded-(--radius-sm) border border-line">
+      <ul class="divide-y divide-(--line)">
         <li
           v-for="a in lista"
           :key="a.id"

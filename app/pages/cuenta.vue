@@ -106,7 +106,7 @@ async function guardarClave() {
           </UiBoton>
         </div>
       </form>
-      <p v-if="errorClave" class="aviso mt-3 rounded-[--radius-sm] border px-3 py-2 text-xs">
+      <p v-if="errorClave" class="aviso mt-3 rounded-(--radius-sm) border px-3 py-2 text-xs">
         {{ errorClave }}
       </p>
     </UiTarjeta>

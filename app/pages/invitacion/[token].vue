@@ -56,7 +56,7 @@ const MOTIVO: Record<string, string> = {
           {{ inv.fechas }}.
         </p>
 
-        <div v-if="inv.estado !== 'vigente'" class="mt-8 rounded-[--radius] border border-line bg-surface p-5">
+        <div v-if="inv.estado !== 'vigente'" class="mt-8 clay rounded-(--radius-lg) border border-line/60 bg-surface p-5">
           <p class="font-medium">{{ MOTIVO[inv.estado] ?? 'Esta invitación ya no sirve.' }}</p>
           <NuxtLink to="/paseos" class="mt-3 inline-block text-sm text-primary hover:underline">
             Ir a mis paseos
@@ -64,7 +64,7 @@ const MOTIVO: Record<string, string> = {
         </div>
 
         <template v-else>
-          <div class="mt-8 rounded-[--radius] border border-line bg-surface p-5">
+          <div class="mt-8 clay rounded-(--radius-lg) border border-line/60 bg-surface p-5">
             <p class="text-sm text-ink-muted">
               Vas a poder anotar fincas, confirmar gente, armar el mercado y llevar las cuentas de
               este paseo. No vas a ver los otros paseos de {{ inv.invitadoPor }}.
@@ -75,13 +75,13 @@ const MOTIVO: Record<string, string> = {
                conviene avisarlo antes de que pase -->
           <p
             v-if="loggedIn && inv.sesion && !inv.sesion.coincide"
-            class="aviso mt-4 rounded-[--radius-sm] border px-3 py-2 text-xs"
+            class="aviso mt-4 rounded-(--radius-sm) border px-3 py-2 text-xs"
           >
             La invitación es para <strong>{{ inv.emailDestino }}</strong> y estás dentro como
             <strong>{{ inv.sesion.email }}</strong>. Si aceptas, el acceso queda en esta cuenta.
           </p>
 
-          <p v-if="error" class="aviso mt-4 rounded-[--radius-sm] border px-3 py-2 text-xs">
+          <p v-if="error" class="aviso mt-4 rounded-(--radius-sm) border px-3 py-2 text-xs">
             {{ error }}
           </p>
 

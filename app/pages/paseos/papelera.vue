@@ -32,7 +32,7 @@ const diasQueQuedan = (eliminadoEn: string) =>
         <UiBoton variante="secundario" @click="navigateTo('/paseos')">Ver mis paseos</UiBoton>
       </UiVacio>
 
-      <ul v-else class="divide-y divide-[--line]">
+      <ul v-else class="divide-y divide-(--line)">
         <li v-for="p in lista" :key="p.id" class="flex flex-wrap items-center gap-3 px-5 py-3">
           <div class="flex-1">
             <p class="font-medium">{{ p.nombre }}</p>

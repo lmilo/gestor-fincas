@@ -15,16 +15,23 @@ const {
   type?: 'button' | 'submit'
 }>()
 
+/**
+ * Solo las variantes con cuerpo llevan arcilla.
+ *
+ * `fantasma` es texto que responde, no un objeto: darle relieve pondria a
+ * competir por atencion a los tres botones de cada fila de una tabla de
+ * cincuenta y seis, que es exactamente lo que el sistema evita.
+ */
 const VARIANTES: Record<Variante, string> = {
-  primario: 'bg-primary text-primary-fg hover:bg-primary-hover border-transparent',
-  secundario: 'bg-surface text-ink border-line hover:bg-sunken hover:border-line-strong',
+  primario: 'clay clay-boton bg-primary text-primary-fg hover:bg-primary-hover border-transparent',
+  secundario: 'clay clay-boton bg-surface text-ink border-line/60 hover:bg-sunken',
   fantasma: 'bg-transparent text-ink-muted border-transparent hover:bg-sunken hover:text-ink',
-  peligro: 'bg-transparent text-danger border-line hover:bg-danger-subtle hover:border-danger'
+  peligro: 'clay clay-boton bg-surface text-danger border-line/60 hover:bg-danger-subtle hover:border-danger/50'
 }
 
 const TAMANOS: Record<Tamano, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5',
-  md: 'h-9 px-4 text-sm gap-2'
+  sm: 'h-8 px-3.5 text-xs gap-1.5 rounded-(--radius-sm)',
+  md: 'h-10 px-5 text-sm gap-2'
 }
 </script>
 
@@ -33,7 +40,7 @@ const TAMANOS: Record<Tamano, string> = {
     :type="type ?? 'button'"
     :disabled="disabled || cargando"
     :aria-busy="cargando"
-    class="pressable inline-flex items-center justify-center rounded-[--radius] border font-medium disabled:cursor-not-allowed disabled:opacity-50"
+    class="pressable inline-flex items-center justify-center rounded-(--radius) border font-medium disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
     :class="[VARIANTES[variante], TAMANOS[tamano]]"
   >
     <span

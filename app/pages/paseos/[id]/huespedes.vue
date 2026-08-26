@@ -126,7 +126,7 @@ async function quitar(id: number) {
   <div class="flex flex-col gap-6">
     <UiTarjeta titulo="Link para compartir">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <code class="min-w-0 truncate rounded-[--radius-sm] bg-sunken px-3 py-2 font-mono text-xs sm:flex-1">
+        <code class="min-w-0 truncate rounded-(--radius-sm) bg-sunken px-3 py-2 font-mono text-xs sm:flex-1">
           <ClientOnly>{{ enlacePublico }}<template #fallback>…</template></ClientOnly>
         </code>
         <div class="flex gap-2">
@@ -194,7 +194,7 @@ async function quitar(id: number) {
       <template #acciones>
         <UiInsignia tono="atencion">{{ pendientes.length }}</UiInsignia>
       </template>
-      <ul class="divide-y divide-[--line]">
+      <ul class="divide-y divide-(--line)">
         <li v-for="h in pendientes" :key="h.id" class="px-4 py-3 sm:flex sm:items-center sm:gap-3 sm:px-5">
           <div class="sm:flex-1">
             <p class="font-medium">{{ h.nombreCompleto }}</p>
@@ -287,7 +287,7 @@ async function quitar(id: number) {
           <span></span>
         </div>
 
-        <ul class="divide-y divide-[--line]">
+        <ul class="divide-y divide-(--line)">
           <li v-for="h in confirmados" :key="h.id" :class="claseDestello(h.id)">
             <div class="px-4 py-3 sm:grid sm:grid-cols-[1fr_10rem_1fr_4rem_5rem] sm:items-center sm:gap-3">
               <button

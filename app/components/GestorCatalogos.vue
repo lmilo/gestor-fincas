@@ -152,7 +152,7 @@ async function borrar(c: any) {
           </div>
         </div>
 
-        <p v-if="error" class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs">{{ error }}</p>
+        <p v-if="error" class="aviso rounded-(--radius-sm) border px-3 py-2 text-xs">{{ error }}</p>
 
         <div class="flex gap-2">
           <UiBoton type="submit" :cargando="guardando" :disabled="!form.nombre">
@@ -167,7 +167,7 @@ async function borrar(c: any) {
       <div
         v-for="c in catalogos ?? []"
         :key="c.id"
-        class="flex flex-col gap-2 rounded-[--radius] border border-line bg-surface p-4"
+        class="flex flex-col gap-2 clay rounded-(--radius-lg) border border-line/60 bg-surface p-4"
       >
         <div class="flex items-start justify-between gap-2">
           <p class="font-medium">{{ c.nombre }}</p>

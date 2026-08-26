@@ -6,16 +6,24 @@ cada token vale lo que vale; el CSS solo dice cuánto.
 Todo el color va en **OKLCH**.
 
 **Los dos modos no son el mismo color con la luz apagada.** Son dos materiales.
-Claro es papel de contabilidad: oliva pálido, matiz ~122. Oscuro es pizarra de
-monte al anochecer: verde-azulado, matiz ~200. Solo el verde de acción se queda
+Claro es arcilla cruda: amarillo terroso, matiz ~88. Oscuro es pizarra de monte
+al anochecer: verde-azulado, matiz ~200. Solo el verde de acción se queda
 anclado en ~152 en ambos, porque es la identidad y no el sustrato.
+
+**Y las cosas tienen volumen.** El sistema es claymorfista: lo que se toca es
+una ficha de arcilla con relieve —tarjetas, botones, paneles, modales, campos,
+insignias— y lo que se lee se queda plano encima. Una tabla de nueve columnas
+con cada fila inflada pone a cada celda a pedir atención y destruye lo único
+que hace legible una tabla: que las filas se lean como bloque y las cifras se
+comparen entre sí. Por eso la tabla vive **dentro** de una ficha, pero sus
+filas no son fichas.
 
 Derivar el dark bajando la `L` del light fue el error de la primera versión: con
 el papel en matiz naranja, bajar la luminancia da marrón lodo, y para que ese
 mismo naranja no se viera amarillento en claro había que matarle el croma, lo
 que dejaba un blanco lavado. Las dos quejas eran el mismo error.
 
-**Verificación.** `node verificar-paleta.mjs` calcula el contraste WCAG real de
+**Verificación.** `node herramientas/verificar-paleta.mjs` calcula el contraste WCAG real de
 los 40 pares que ocurren en pantalla y comprueba que ningún token se salga de la
 gama sRGB. Un token que *parece* accesible no lo es, y uno fuera de gama lo
 recorta el navegador a un color que nadie eligió. Correrlo es obligatorio al
@@ -27,13 +35,24 @@ tocar cualquier valor de esta página.
 
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `--paper` | `oklch(0.945 0.024 122)` | `oklch(0.208 0.024 200)` | Fondo de página |
-| `--surface` | `oklch(0.982 0.013 120)` | `oklch(0.248 0.024 200)` | Tarjetas y tablas |
-| `--sunken` | `oklch(0.925 0.028 121)` | `oklch(0.178 0.02 200)` | Encabezados de tabla, campos, zonas hundidas |
+| `--paper` | `oklch(0.918 0.052 88)` | `oklch(0.212 0.024 200)` | Fondo de página |
+| `--surface` | `oklch(0.962 0.038 90)` | `oklch(0.243 0.024 200)` | Tarjetas y tablas |
+| `--sunken` | `oklch(0.893 0.062 86)` | `oklch(0.184 0.02 200)` | Encabezados de tabla, campos, zonas hundidas |
 
 **La jerarquía va al revés de lo intuitivo.** En claro, el fondo de página es el
 más oscuro de los tres, como la mesa, y las superficies de contenido son más
 claras, como la hoja encima. Así la tabla flota en vez de disolverse en el fondo.
+
+**Los tres están cerca a propósito.** Antes se separaban por luminancia —0.945
+contra 0.982— y ahora los separa la sombra de la arcilla. Hacer las dos cosas
+era decir lo mismo dos veces y aplanaba el volumen: la ficha se leía recortada
+en vez de levantada.
+
+**El croma no es decorativo, es lo que hace que se lea material.** La versión
+anterior tenía `surface` en croma 0.014, que el ojo no lee como color sino como
+gris, y verde-gris con relieve da plastilina vieja. El matiz ~88 está elegido
+con dos vecinos en mente: a 40° del terracota de aviso, que tiene que seguir
+cantando encima, y a 60° del verde de acción.
 
 **El croma del papel tiene una ventana estrecha.** A 0.016 el tinte no se
 percibe y el ojo lee "blanco lavado". A 0.038 se pasa a verde pistacho. 0.024 es
@@ -47,16 +66,17 @@ pizarra.
 
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `--ink` | `oklch(0.245 0.03 145)` | `oklch(0.945 0.012 190)` | Texto principal. Verde-negro, nunca negro puro. 13.9:1 sobre el papel |
-| `--ink-muted` | `oklch(0.47 0.026 145)` | `oklch(0.755 0.018 192)` | Etiquetas, texto secundario. 5.9:1 sobre el papel |
-| `--ink-subtle` | `oklch(0.598 0.022 142)` | `oklch(0.635 0.018 192)` | Metadatos, marcas de tiempo. Solo texto no esencial |
+| `--ink` | `oklch(0.255 0.035 70)` | `oklch(0.945 0.012 190)` | Texto principal. Pardo-negro en claro, de la familia de la arcilla; nunca negro puro. 12.4:1 sobre el fondo |
+| `--ink-muted` | `oklch(0.465 0.032 72)` | `oklch(0.755 0.018 192)` | Etiquetas, texto secundario. 5.5:1 sobre el fondo |
+| `--ink-subtle` | `oklch(0.585 0.028 75)` | `oklch(0.635 0.018 192)` | Metadatos, marcas de tiempo. Solo texto no esencial |
+| `--ink-placeholder` | `oklch(0.49 0.032 75)` | `oklch(0.635 0.018 192)` | Placeholder de campo. Token propio y no `ink-subtle`: los campos se hunden y van sobre `sunken`, donde `ink-subtle` cae a 3.2:1. Un metadato puede vivir en 3:1 porque no es esencial; el placeholder es texto que hay que leer y pide 4.5 |
 
 ## Líneas
 
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `--line` | `oklch(0.872 0.026 124)` | `oklch(0.335 0.024 200)` | Borde por defecto de todo |
-| `--line-strong` | `oklch(0.615 0.034 138)` | `oklch(0.555 0.032 200)` | Separador con peso: cierre de tabla, fila de totales |
+| `--line` | `oklch(0.858 0.045 84)` | `oklch(0.335 0.024 200)` | Borde por defecto. Sobre una ficha con volumen va al 60 % de opacidad: ahí ya no separa del fondo, solo define el canto |
+| `--line-strong` | `oklch(0.605 0.05 78)` | `oklch(0.555 0.032 200)` | Separador con peso: cierre de tabla, fila de totales |
 
 ## Acción — verde de monte
 
@@ -68,7 +88,7 @@ foco. No hay un segundo color de acción compitiendo.
 | `--primary` | `oklch(0.44 0.105 152)` | `oklch(0.785 0.135 155)` |
 | `--primary-hover` | `oklch(0.375 0.098 152)` | `oklch(0.85 0.12 155)` |
 | `--primary-fg` | `oklch(0.985 0.014 130)` | `oklch(0.175 0.028 175)` |
-| `--primary-subtle` | `oklch(0.93 0.045 148)` | `oklch(0.325 0.055 165)` |
+| `--primary-subtle` | `oklch(0.912 0.068 150)` | `oklch(0.325 0.055 165)` |
 | `--primary-subtle-fg` | `oklch(0.345 0.088 152)` | `oklch(0.855 0.105 155)` |
 
 Contraste verificado: texto sobre botón primario, 7.1:1 en claro y 10.1:1 en
@@ -82,9 +102,19 @@ tienda sin dato, un paseo sin finca elegida.
 
 | Token | Claro | Oscuro |
 |---|---|---|
-| `--warning` | `oklch(0.575 0.13 48)` | `oklch(0.795 0.13 58)` |
-| `--warning-subtle` | `oklch(0.945 0.034 72)` | `oklch(0.325 0.04 76)` |
-| `--warning-subtle-fg` | `oklch(0.425 0.115 44)` | `oklch(0.865 0.091 62)` |
+| `--warning` | `oklch(0.552 0.148 38)` | `oklch(0.795 0.13 58)` |
+| `--warning-subtle` | `oklch(0.918 0.048 52)` | `oklch(0.325 0.04 76)` |
+| `--warning-subtle-fg` | `oklch(0.408 0.128 36)` | `oklch(0.865 0.091 62)` |
+
+**El terracota se movió al pasar a arcilla.** Sobre el papel verde-gris frío de
+antes cantaba solo, a 74° del sustrato. Sobre arcilla cálida es vecino del
+fondo, así que para seguir separándose bajó de matiz —hacia el rojo, lejos del
+amarillo del sustrato— y subió croma. Sin eso el aviso se leía como una mancha
+del propio material.
+
+El techo de croma de los tintes claros lo pone sRGB, no el gusto: a `L` 0.918,
+matiz 52, por encima de 0.048 el color se sale de gama y el navegador lo
+recorta a otro. Por eso `--warning-subtle` no sube más.
 
 **El acento cálido solo funciona mientras sea escaso.** En la primera versión, un
 concepto sin precios teñía su cifra entera de terracota: con tres conceptos
@@ -100,8 +130,8 @@ el borde.
 
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `--danger` | `oklch(0.505 0.165 28)` | `oklch(0.735 0.14 32)` | Borrar, rechazar |
-| `--success` | `oklch(0.485 0.095 158)` | `oklch(0.765 0.105 158)` | Pagó, confirmado, comprado |
+| `--danger` | `oklch(0.5 0.175 26)` | `oklch(0.735 0.15 30)` | Borrar, rechazar |
+| `--success` | `oklch(0.47 0.105 160)` | `oklch(0.79 0.13 160)` | Pagó, confirmado, comprado |
 
 `--danger` y `--primary` están a más de 100° de matiz: nadie va a confundir
 borrar con guardar, ni siquiera en daltonismo deutan.
@@ -168,9 +198,19 @@ Escala editorial, razón ~1.26, solo para Fraunces:
 ## Radio, sombra, movimiento
 
 ```
---radius-sm : 4px    campos, insignias
---radius    : 8px    tarjetas, botones
---radius-lg : 12px   modales, paneles
+--radius-sm  :  9px   campos dentro de tabla, botones sm
+--radius     : 14px   botones, campos, entradas
+--radius-lg  : 20px   tarjetas y paneles
+--radius-clay: 26px   modales, banda de balance
+
+Un radio corto sobre una forma con volumen se lee como plástico cortado; el
+volumen pide curva. `sm` se queda contenido porque lo usan los campos de dentro
+de la tabla: un input de 32px de alto con radio 16 es una pastilla, no un campo.
+
+**Ojo con la sintaxis en Tailwind 4.** Es `rounded-(--radius)` con paréntesis.
+Con corchetes —`rounded-[--radius]`— compila a `border-radius: --radius`, que
+es CSS inválido y el navegador descarta en silencio: la app estuvo con todos
+los radios en cero sin que se notara, porque el valor era de 5px.
 
 --dur-fast  : 120ms  hover, foco
 --dur       : 180ms  desplegables, transiciones de estado

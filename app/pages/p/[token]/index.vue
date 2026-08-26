@@ -46,7 +46,7 @@ async function enviar() {
 <template>
   <div class="relative min-h-dvh bg-paper text-ink">
     <div class="mx-auto max-w-lg px-5 py-10">
-      <div v-if="error" class="rounded-[--radius] border border-line bg-surface p-6 text-center">
+      <div v-if="error" class="clay rounded-(--radius-lg) border border-line/60 bg-surface p-6 text-center">
         <p class="font-display text-lg">Este link no existe</p>
         <p class="mt-2 text-sm text-ink-muted">Pídele a quien organiza que te lo mande otra vez.</p>
       </div>
@@ -77,7 +77,7 @@ async function enviar() {
           </dl>
         </header>
 
-        <div v-if="!paseo.admiteRegistro" class="mt-8 rounded-[--radius] border border-line bg-surface p-5 text-center">
+        <div v-if="!paseo.admiteRegistro" class="mt-8 clay rounded-(--radius-lg) border border-line/60 bg-surface p-5 text-center">
           <p class="font-medium">Este paseo ya no está recibiendo gente</p>
           <p class="mt-1 text-sm text-ink-muted">Habla con quien organiza.</p>
         </div>
@@ -116,7 +116,7 @@ async function enviar() {
             <UiEntrada :id="id" v-model="form.restriccionDetalle" class="!h-11" />
           </UiCampo>
 
-          <div class="flex flex-col gap-3 rounded-[--radius] border border-line bg-surface p-4">
+          <div class="flex flex-col gap-3 clay rounded-(--radius-lg) border border-line/60 bg-surface p-4">
             <label class="flex min-h-11 items-center gap-3 text-sm">
               <input v-model="form.tomaLicor" type="checkbox" class="size-5 accent-primary">
               Tomo licor
@@ -127,7 +127,7 @@ async function enviar() {
             </label>
           </div>
 
-          <p v-if="errorGeneral" class="rounded-[--radius-sm] bg-danger-subtle px-3 py-2 text-sm text-danger-subtle-fg">
+          <p v-if="errorGeneral" class="rounded-(--radius-sm) bg-danger-subtle px-3 py-2 text-sm text-danger-subtle-fg">
             {{ errorGeneral }}
           </p>
 

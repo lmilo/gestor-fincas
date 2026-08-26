@@ -74,13 +74,13 @@ async function revocar(invitacionId: number) {
         </div>
       </form>
 
-      <p v-if="error" class="aviso mt-3 rounded-[--radius-sm] border px-3 py-2 text-xs">
+      <p v-if="error" class="aviso mt-3 rounded-(--radius-sm) border px-3 py-2 text-xs">
         {{ error }}
       </p>
 
       <!-- El enlace se muestra siempre, no solo cuando el correo falla: si no
            llega a la bandeja, la invitación no queda inservible -->
-      <div v-if="ultimoEnlace" class="mt-4 rounded-[--radius-sm] border border-line bg-sunken p-3">
+      <div v-if="ultimoEnlace" class="mt-4 rounded-(--radius-sm) border border-line bg-sunken p-3">
         <p class="text-xs">
           <template v-if="ultimoEnlace.correoEnviado">
             Le salió un correo a <strong>{{ ultimoEnlace.email }}</strong>.
@@ -93,7 +93,7 @@ async function revocar(invitacionId: number) {
           También puedes mandarle este enlace por WhatsApp:
         </p>
         <div class="mt-2 flex flex-wrap items-center gap-2">
-          <code class="flex-1 truncate rounded-[--radius-sm] bg-surface px-2 py-1.5 font-mono text-2xs">
+          <code class="flex-1 truncate rounded-(--radius-sm) bg-surface px-2 py-1.5 font-mono text-2xs">
             {{ ultimoEnlace.enlace }}
           </code>
           <UiBoton variante="secundario" tamano="sm" @click="copiar(ultimoEnlace.enlace)">
@@ -111,7 +111,7 @@ async function revocar(invitacionId: number) {
         </span>
       </template>
 
-      <ul class="divide-y divide-[--line]">
+      <ul class="divide-y divide-(--line)">
         <li class="flex flex-wrap items-center gap-3 px-5 py-3">
           <div class="flex-1">
             <p class="font-medium">
@@ -146,7 +146,7 @@ async function revocar(invitacionId: number) {
     </UiTarjeta>
 
     <UiTarjeta v-if="equipo.pendientes.length" titulo="Invitaciones sin responder" sin-relleno>
-      <ul class="divide-y divide-[--line]">
+      <ul class="divide-y divide-(--line)">
         <li
           v-for="p in equipo.pendientes"
           :key="p.id"

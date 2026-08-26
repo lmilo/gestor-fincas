@@ -145,7 +145,9 @@ const tono = computed(() => TONO[presupuesto.estado])
       <template v-if="presupuesto.presupuesto > 0">
         <!-- Dos marcas en la misma barra: lo gastado, y hasta dónde llegaría la
              lista completa. La segunda es la que avisa a tiempo. -->
-        <div class="relative h-2 overflow-hidden rounded-full bg-sunken">
+        <!-- El canal se hunde y la barra sobresale: un progreso es
+             literalmente algo que llena un surco. -->
+        <div class="clay-hundido relative h-2.5 overflow-hidden rounded-full bg-sunken">
           <div
             class="absolute inset-y-0 left-0 rounded-full bg-line-strong/40"
             :style="{ width: `${porcentajeProyectado}%` }"
@@ -173,7 +175,7 @@ const tono = computed(() => TONO[presupuesto.estado])
 
         <p
           v-if="presupuesto.estado === 'excedido'"
-          class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs"
+          class="aviso rounded-(--radius-sm) border px-3 py-2 text-xs"
         >
           <strong>Ya te pasaste del presupuesto</strong> de {{ nombre }} por
           {{ pesos(-presupuesto.disponible) }}.
@@ -186,7 +188,7 @@ const tono = computed(() => TONO[presupuesto.estado])
 
         <p
           v-else-if="presupuesto.estado === 'se_va_a_pasar'"
-          class="aviso rounded-[--radius-sm] border px-3 py-2 text-xs"
+          class="aviso rounded-(--radius-sm) border px-3 py-2 text-xs"
         >
           <template v-if="avisoSeVaAPasar">
             {{ avisoSeVaAPasar }}

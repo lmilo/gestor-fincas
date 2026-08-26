@@ -349,7 +349,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
                   min="0"
                   step="1"
                   inputmode="numeric"
-                  class="campo tabular h-8 w-16 rounded-[--radius-sm] border bg-surface px-2 text-center text-sm font-semibold text-ink focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/20"
+                  class="campo clay-hundido tabular h-8 w-16 rounded-(--radius-sm) border bg-sunken px-2 text-center text-sm font-semibold text-ink focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/20"
                   :class="i.esOverride ? 'border-warning' : 'border-line'"
                   :value="editando[i.itemId] ?? i.unidades"
                   :aria-label="`Cuántas ${i.producto.presentacionNombre} de ${i.producto.nombre}`"
@@ -393,7 +393,7 @@ const titulo = computed(() => (tipo === 'licor' ? 'Licor' : 'Mercado'))
                   min="1"
                   inputmode="numeric"
                   autofocus
-                  class="campo tabular h-8 w-24 rounded-[--radius-sm] border border-primary bg-surface px-2 text-center text-sm text-ink focus:outline-none focus:ring-3 focus:ring-primary/20"
+                  class="campo clay-hundido tabular h-8 w-24 rounded-(--radius-sm) border border-primary bg-sunken px-2 text-center text-sm text-ink focus:outline-none focus:ring-3 focus:ring-primary/20"
                   :aria-label="`Precio de ${i.producto.nombre} en ${tiendaNombre(t.tiendaId)}`"
                   @keyup.escape="precioEnCelda = null"
                   @blur="guardarPrecio()"

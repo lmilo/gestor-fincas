@@ -46,60 +46,93 @@
   --text-3xl: 2.5rem; /* 40px */
   --text-3xl--line-height: 1.08;
 
-  /* Radios cortos: un libro de contabilidad no tiene esquinas de 24px */
-  --radius-sm: 3px;
-  --radius: 5px;
-  --radius-lg: 8px;
+  /* Radios de arcilla.
+     La metafora ya no es la hoja plana: son fichas de arcilla prensada sobre
+     la mesa, y la tinta encima sigue plana. Un radio corto sobre una forma con
+     volumen se lee como plastico cortado; el volumen pide curva.
+
+     `sm` se queda contenido porque lo usan los campos de dentro de la tabla:
+     un input de 32px de alto con radio 16 es una pastilla, no un campo. */
+  --radius-sm: 9px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  /* Para los objetos grandes: modales, banda de balance, paneles */
+  --radius-clay: 26px;
 
   /* Exponencial: arranca rapido y frena largo, como algo con masa */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  --container-app: 1180px;
+  /* 1320 y no 1180.
+     El limite nunca se habia aplicado —`max-w-[--container-app]` compilaba a
+     CSS invalido— asi que la pagina se estiraba a lo que diera el monitor y
+     1180 era un numero sin consecuencia. Al empezar a aplicarse de verdad, la
+     tabla de mercado quedaba cortada. 1380 es lo que piden las dos tablas
+     anchas —licor mide 1294 con la columna de acciones reservada, mas los 48
+     de padding lateral— con algo de aire, y en un monitor grande sigue
+     habiendo margen a los lados.
+
+     En un portatil de 1366 las tablas siguen necesitando scroll horizontal, y
+     esta bien: para eso lo tienen. Lo que no puede pasar es que sobre monitor
+     ancho la tabla se corte teniendo sitio de sobra. */
+  --container-app: 1380px;
 }
 
-/* ─────────────── Claro: papel de contabilidad ─────────────── */
+/* ─────────────── Claro: arcilla cruda ─────────────── */
 :root {
-  /* Papel de contabilidad. El croma tiene una ventana estrecha: a 0.016 el
-     tinte no se percibe y el ojo lee "blanco lavado"; a 0.038 se pasa a verde
-     pistacho. 0.024 es el punto donde se lee papel.
+  /* El sustrato dejo de ser papel y paso a ser arcilla, que es lo que la
+     forma ya decia.
 
-     La jerarquia va al reves de lo intuitivo: el fondo de pagina es el mas
-     oscuro de los tres, como la mesa, y las superficies de contenido son mas
-     claras, como la hoja encima. Asi la tabla flota en vez de disolverse. */
-  --paper: oklch(0.945 0.024 122);
-  --surface: oklch(0.982 0.013 120);
-  --sunken: oklch(0.925 0.028 121);
+     El error del que viene: matiz 121 con croma 0.014-0.027. Un verde a croma
+     tan bajo el ojo no lo lee como verde, lo lee como gris, y gris verdoso con
+     volumen da plastilina vieja. Se sentia frio y apagado porque literalmente
+     casi no habia color.
 
-  /* Tinta verde-negra, en la familia del papel pero a 14.9:1 */
-  --ink: oklch(0.245 0.03 145);
-  --ink-muted: oklch(0.47 0.026 145);
-  --ink-subtle: oklch(0.598 0.022 142);
+     Ahora matiz ~88 —amarillo terroso, arcilla sin cocer— con el croma tres
+     veces mas alto para que se perciba como material y no como neutro. El
+     matiz esta elegido con dos vecinos en mente: a 40 grados del terracota de
+     aviso, que tiene que seguir cantando encima, y a 60 del verde de accion. */
+  --paper: oklch(0.918 0.052 88);
+  --surface: oklch(0.962 0.038 90);
+  --sunken: oklch(0.893 0.062 86);
 
-  --line: oklch(0.872 0.026 124);
-  --line-strong: oklch(0.615 0.034 138);
+  /* Tinta parda, de la familia de la arcilla. La tinta verde de antes sobre un
+     sustrato calido se leia como una correccion hecha con otro boligrafo. */
+  --ink: oklch(0.255 0.035 70);
+  --ink-muted: oklch(0.465 0.032 72);
+  --ink-subtle: oklch(0.585 0.028 75);
+  /* 0.49 y no 0.515: sobre la arcilla hundida, mas claro cae por debajo de 4.5 */
+  --ink-placeholder: oklch(0.49 0.032 75);
+
+  --line: oklch(0.858 0.045 84);
+  --line-strong: oklch(0.605 0.05 78);
 
   /* Verde de monte: el unico color de accion de todo el sistema */
   --primary: oklch(0.44 0.105 152);
   --primary-hover: oklch(0.375 0.098 152);
   --primary-fg: oklch(0.985 0.014 130);
-  --primary-subtle: oklch(0.93 0.045 148);
+  /* Sube croma: sobre arcilla el verde palido de antes se disolvia */
+  --primary-subtle: oklch(0.912 0.068 150);
   --primary-subtle-fg: oklch(0.345 0.088 152);
 
-  /* Terracota: el unico color calido. No es "error", es lo que hay que
-     mirar — un precio viejo, una tienda sin dato, un paseo sin finca.
-     Sobre papel verde-gris frio, canta. */
-  --warning: oklch(0.575 0.13 48);
-  --warning-subtle: oklch(0.945 0.034 72);
-  --warning-subtle-fg: oklch(0.425 0.115 44);
+  /* Terracota: lo que hay que mirar — un precio viejo, una tienda sin dato,
+     un paseo sin finca.
+
+     Sobre el papel frio de antes cantaba sola. Sobre arcilla calida es
+     vecina del sustrato, asi que para seguir separandose baja de matiz
+     —hacia el rojo, lejos del amarillo del fondo— y sube croma. Sin eso el
+     aviso se leia como una mancha del propio material. */
+  --warning: oklch(0.552 0.148 38);
+  --warning-subtle: oklch(0.918 0.048 52);
+  --warning-subtle-fg: oklch(0.408 0.128 36);
 
   --danger: oklch(0.5 0.175 26);
   --danger-hover: oklch(0.435 0.16 26);
-  --danger-subtle: oklch(0.945 0.027 30);
+  --danger-subtle: oklch(0.916 0.042 24);
   --danger-subtle-fg: oklch(0.415 0.155 26);
 
   --success: oklch(0.47 0.105 160);
-  --success-subtle: oklch(0.938 0.048 160);
+  --success-subtle: oklch(0.915 0.07 162);
   --success-subtle-fg: oklch(0.36 0.082 160);
 
   /* Un matiz por tienda, separados >40° para distinguirse sin depender
@@ -108,10 +141,24 @@
   --tienda-ara: oklch(0.49 0.165 330);
   --tienda-exito: oklch(0.56 0.114 88);
 
-  --shadow-popover: 0 1px 2px oklch(0.245 0.03 145 / 0.06), 0 4px 12px oklch(0.245 0.03 145 / 0.1),
-    0 0 0 1px oklch(0.245 0.03 145 / 0.07);
-  --shadow-modal: 0 2px 4px oklch(0.245 0.03 145 / 0.08), 0 12px 40px oklch(0.245 0.03 145 / 0.18),
-    0 0 0 1px oklch(0.245 0.03 145 / 0.09);
+  --shadow-popover: 0 1px 2px oklch(0.255 0.035 70 / 0.07), 0 4px 12px oklch(0.255 0.035 70 / 0.11),
+    0 0 0 1px oklch(0.255 0.035 70 / 0.07);
+  --shadow-modal: 0 2px 4px oklch(0.255 0.035 70 / 0.09), 0 12px 40px oklch(0.255 0.035 70 / 0.2),
+    0 0 0 1px oklch(0.255 0.035 70 / 0.09);
+
+  /* ── Arcilla ──
+     Tres piezas hacen el volumen, y quitar cualquiera lo rompe:
+     la sombra proyectada separa la ficha de la mesa, la luz interior del
+     borde de arriba dice de donde viene la luz, y la oclusion interior de
+     abajo cierra la forma. Sin la luz interior es una caja con sombra;
+     sin la oclusion, una pegatina.
+
+     La sombra toma el matiz de la tinta y no negro puro: negro sobre papel
+     oliva da un gris sucio que ensucia todo el tinte del sustrato. */
+  --clay-sombra: oklch(0.255 0.035 70 / 0.12);
+  --clay-sombra-honda: oklch(0.255 0.035 70 / 0.18);
+  --clay-luz: oklch(1 0 0 / 0.85);
+  --clay-oclusion: oklch(0.255 0.035 70 / 0.11);
 
   --z-sticky: 10;
   --z-dropdown: 20;
@@ -133,13 +180,17 @@
 
      L 0.208 y no 0.185: mas abajo el tinte se pierde y queda negro, que es
      el otro extremo del mismo error. Tiene que leerse pizarra. */
-  --paper: oklch(0.208 0.024 200);
-  --surface: oklch(0.248 0.024 200);
-  --sunken: oklch(0.178 0.02 200);
+  --paper: oklch(0.212 0.024 200);
+  --surface: oklch(0.243 0.024 200);
+  --sunken: oklch(0.184 0.02 200);
 
   --ink: oklch(0.945 0.012 190);
   --ink-muted: oklch(0.755 0.018 192);
   --ink-subtle: oklch(0.635 0.018 192);
+  /* En oscuro `ink-subtle` ya cumple 5.47:1 sobre sunken, pero el token
+     existe igual para que el par quede fijado y no se vuelva a perder si
+     alguien mueve una superficie. */
+  --ink-placeholder: oklch(0.635 0.018 192);
 
   --line: oklch(0.335 0.024 200);
   --line-strong: oklch(0.555 0.032 200);
@@ -173,6 +224,15 @@
   --shadow-modal: 0 2px 6px oklch(0 0 0 / 0.4), 0 14px 44px oklch(0 0 0 / 0.6),
     0 0 0 1px oklch(1 0 0 / 0.09);
 
+  /* Arcilla en oscuro: aqui la sombra proyectada casi no se ve —ya esta todo
+     oscuro— y el volumen lo carga la luz interior del borde de arriba, que es
+     el unico sitio de donde puede venir la luz en una pizarra. Por eso su
+     opacidad sube frente al modo claro en vez de bajar. */
+  --clay-sombra: oklch(0 0 0 / 0.45);
+  --clay-sombra-honda: oklch(0 0 0 / 0.6);
+  --clay-luz: oklch(1 0 0 / 0.1);
+  --clay-oclusion: oklch(0 0 0 / 0.32);
+
   color-scheme: dark;
 }
 
@@ -184,6 +244,7 @@
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-ink-subtle: var(--ink-subtle);
+  --color-ink-placeholder: var(--ink-placeholder);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-primary: var(--primary);
@@ -336,7 +397,13 @@ h3 {
 }
 
 /* Todo lo que se presiona responde a la presion. El 0.97 es lo bastante
-   chico para no mover el layout y lo bastante grande para sentirse. */
+   chico para no mover el layout y lo bastante grande para sentirse.
+
+   Con arcilla el escalado solo no alcanza: una pieza con volumen que encoge
+   sin cambiar su sombra se lee como una imagen que se achica. Lo que la vuelve
+   materia es que la sombra proyectada colapse al mismo tiempo —eso lo hace
+   `.clay-boton:active`— y las dos cosas juntas dan el gesto de apretar
+   plastilina contra la mesa. */
 .pressable {
   transition-property: transform, background-color, border-color, color;
   transition-duration: var(--dur-fast);
@@ -479,13 +546,16 @@ dialog.modal {
 
 dialog.modal:not([open]) {
   opacity: 0;
-  transform: scale(0.97);
+  transform: scale(0.94);
 }
 
 @starting-style {
   dialog.modal[open] {
     opacity: 0;
-    transform: scale(0.97);
+    /* 0.94 y no 0.97: con radio de 26px y sombra honda, la pieza tiene masa
+       aparente y una entrada demasiado corta la hace parecer un parpadeo en
+       vez de algo que llega. Sigue lejos de cero — nada aparece de la nada. */
+    transform: scale(0.94);
   }
 }
 
@@ -510,6 +580,98 @@ dialog.modal:not([open])::backdrop {
 @media (prefers-reduced-motion: reduce) {
   dialog.modal,
   dialog.modal:not([open]) {
+    transform: none;
+  }
+}
+
+/* ═══════════════════ Arcilla ═══════════════════
+
+   Lo que se toca tiene volumen; lo que se lee, no.
+
+   Es la regla que ordena todo el sistema y no es un compromiso tecnico: una
+   ficha de arcilla se puede tomar, y por eso las cosas que se deciden —el
+   paseo, la finca candidata, el presupuesto, un boton— tienen relieve. Las
+   cifras de una tabla no se toman: se leen. Inflar cada fila de una tabla de
+   nueve columnas pone a cada celda a pedir atencion y se pierde justo lo que
+   hace legible una tabla, que las filas se lean como un bloque y las cifras se
+   comparen entre si.
+
+   Por eso la tabla vive DENTRO de una ficha, pero sus filas son planas. */
+.clay {
+  box-shadow:
+    0 1px 2px var(--clay-sombra),
+    0 10px 20px -8px var(--clay-sombra-honda),
+    inset 0 2px 2px -1px var(--clay-luz),
+    inset 0 -3px 6px -3px var(--clay-oclusion);
+}
+
+/* Lo que flota de verdad: modales y popovers. Mas separacion de la mesa,
+   misma gramatica. */
+.clay-alto {
+  box-shadow:
+    0 2px 4px var(--clay-sombra),
+    0 20px 44px -12px var(--clay-sombra-honda),
+    inset 0 2px 3px -1px var(--clay-luz),
+    inset 0 -4px 8px -4px var(--clay-oclusion);
+}
+
+/* Hundido en la arcilla: campos de texto y selects.
+   La forma dice donde se escribe sin necesidad de un borde de color. Es la
+   inversa exacta de `.clay` —la luz pasa abajo y la sombra arriba— porque un
+   hueco recibe la luz en el borde contrario que un bulto. */
+.clay-hundido {
+  box-shadow:
+    inset 0 2px 4px -1px var(--clay-oclusion),
+    inset 0 1px 1px 0 var(--clay-sombra),
+    inset 0 -2px 2px -1px var(--clay-luz);
+}
+
+/* Al presionar, la ficha se aprieta contra la mesa: la sombra proyectada
+   colapsa y entra la oclusion. Con el `scale(0.97)` de `.pressable` encima,
+   el gesto completo es de plastilina, no de boton de sistema operativo. */
+.clay.pressable:active:not(:disabled),
+.clay-boton:active:not(:disabled) {
+  box-shadow:
+    0 0 0 var(--clay-sombra),
+    inset 0 2px 5px -1px var(--clay-oclusion),
+    inset 0 -1px 1px 0 var(--clay-luz);
+}
+
+/* La transicion nombra sus propiedades. `box-shadow` es cara de animar, pero
+   son cuatro capas sobre elementos contados y a 120ms: entra en presupuesto. */
+.clay,
+.clay-alto,
+.clay-hundido,
+.clay-boton {
+  transition-property: box-shadow, background-color, border-color, color, transform;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clay,
+  .clay-alto,
+  .clay-hundido,
+  .clay-boton {
+    transition-property: background-color, border-color, color;
+  }
+}
+
+/* Una ficha que responde al puntero se levanta de la mesa, no cambia de color.
+   Solo donde hay puntero de verdad: en tactil el hover se queda pegado. */
+@media (hover: hover) and (pointer: fine) {
+  .clay-levanta:hover {
+    box-shadow:
+      0 2px 3px var(--clay-sombra),
+      0 16px 30px -10px var(--clay-sombra-honda),
+      inset 0 2px 2px -1px var(--clay-luz),
+      inset 0 -3px 6px -3px var(--clay-oclusion);
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clay-levanta:hover {
     transform: none;
   }
 }

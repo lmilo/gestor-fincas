@@ -24,7 +24,7 @@ async function salir() {
       class="sticky top-0 border-b border-line bg-paper/85 backdrop-blur"
       :style="{ zIndex: 'var(--z-sticky)' }"
     >
-      <div class="mx-auto flex h-14 max-w-[--container-app] items-center gap-6 px-4 sm:px-6">
+      <div class="mx-auto flex h-14 max-w-(--container-app) items-center gap-6 px-4 sm:px-6">
         <NuxtLink to="/paseos" class="font-display text-lg whitespace-nowrap">
           Gestor de Fincas
         </NuxtLink>
@@ -34,7 +34,7 @@ async function salir() {
             v-for="i in NAV"
             :key="i.a"
             :to="i.a"
-            class="rounded-[--radius-sm] px-3 py-1.5 text-sm transicion-suave"
+            class="rounded-(--radius-sm) px-3 py-1.5 text-sm transicion-suave"
             :class="activo(i.a) ? 'bg-sunken font-medium text-ink' : 'text-ink-muted hover:text-ink'"
           >
             {{ i.texto }}
@@ -45,7 +45,7 @@ async function salir() {
           <UiModoColor />
           <NuxtLink
             to="/cuenta"
-            class="rounded-[--radius-sm] px-2.5 py-1.5 text-xs transicion-suave hover:bg-sunken"
+            class="rounded-(--radius-sm) px-2.5 py-1.5 text-xs transicion-suave hover:bg-sunken"
             :class="ruta.path === '/cuenta' ? 'bg-sunken font-medium text-ink' : 'text-ink-muted hover:text-ink'"
             :title="user?.email"
           >
@@ -53,7 +53,7 @@ async function salir() {
           </NuxtLink>
           <button
             type="button"
-            class="rounded-[--radius-sm] px-2.5 py-1.5 text-xs text-ink-muted transicion-suave hover:bg-sunken hover:text-ink"
+            class="rounded-(--radius-sm) px-2.5 py-1.5 text-xs text-ink-muted transicion-suave hover:bg-sunken hover:text-ink"
             @click="salir"
           >
             Salir
@@ -62,7 +62,7 @@ async function salir() {
       </div>
     </header>
 
-    <main class="relative mx-auto max-w-[--container-app] px-4 py-8 sm:px-6">
+    <main class="relative mx-auto max-w-(--container-app) px-4 py-8 sm:px-6">
       <slot />
     </main>
   </div>
