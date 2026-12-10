@@ -25,3 +25,9 @@ logs
 
 # Respaldos de base de datos
 respaldos/
+
+# Runbook local de la skill napkin, no compartir
+.claude/napkin.md
+
+# Capturas de Playwright MCP
+.playwright-mcp/

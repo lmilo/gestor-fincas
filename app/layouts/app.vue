@@ -24,12 +24,12 @@ async function salir() {
       class="sticky top-0 border-b border-line bg-paper/85 backdrop-blur"
       :style="{ zIndex: 'var(--z-sticky)' }"
     >
-      <div class="mx-auto flex h-14 max-w-(--container-app) items-center gap-6 px-4 sm:px-6">
+      <div class="mx-auto flex min-h-14 max-w-(--container-app) flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 sm:flex-nowrap sm:py-0 sm:px-6">
         <NuxtLink to="/paseos" class="font-display text-lg whitespace-nowrap">
           Gestor de Fincas
         </NuxtLink>
 
-        <nav class="flex flex-1 items-center gap-1 overflow-x-auto">
+        <nav class="order-last flex w-full items-center gap-1 overflow-x-auto sm:order-none sm:w-auto sm:flex-1">
           <NuxtLink
             v-for="i in NAV"
             :key="i.a"
@@ -41,7 +41,7 @@ async function salir() {
           </NuxtLink>
         </nav>
 
-        <div class="flex items-center gap-1">
+        <div class="ml-auto flex items-center gap-1 sm:ml-0">
           <UiModoColor />
           <NuxtLink
             to="/cuenta"
