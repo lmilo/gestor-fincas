@@ -4,9 +4,37 @@ Organiza paseos de finca con amigos: compara fincas candidatas, registra quién
 va, calcula cuánto mercado y licor comprar según la gente confirmada, compara
 precios entre D1, Ara y Éxito, y liquida cuánto le toca pagar a cada uno.
 
-**Cada quien tiene su cuenta y ve solo lo suyo.** Cualquiera se registra, crea
-sus paseos e invita por correo a quien quiera que lo ayude a organizarlos. Un
-paseo ajeno no se ve ni cambiando el número en la URL.
+**Demo:** https://gestor-fincas.onrender.com — crea tu propia cuenta (el registro es
+abierto). Está en Render free: si lleva rato sin uso, la primera carga tarda
+unos 50 s en despertar.
+
+![Resumen de un paseo](docs/capturas/paseo-escritorio.png)
+
+| Productos y precios | Vista móvil |
+|---|---|
+| ![Productos](docs/capturas/productos-escritorio.png) | ![Móvil](docs/capturas/paseo-movil.png) |
+
+**Stack:** Nuxt 4 + Nitro, Drizzle ORM, PostgreSQL, `nuxt-auth-utils`, Tailwind 4,
+Zod y Vitest. Despliegue en Render con la base en Neon (ver [`DESPLIEGUE.md`](./DESPLIEGUE.md)).
+
+**Estado:** funcional. Cuentas con registro abierto, paseos privados, invitaciones
+por correo, fincas, huéspedes, mercado y liquidación por persona. CI con typecheck,
+build y 173 tests, entre ellos los de aislamiento entre usuarios. Los precios de
+las tiendas se consultan por scraping manual y pueden fallar si el sitio cambia;
+lo que no se encuentra se escribe a mano.
+
+<details>
+<summary>English summary</summary>
+
+Trip planner for group getaways to rented country houses ("fincas"): compare
+candidate houses, track confirmed guests, estimate groceries and drinks per
+head, compare prices across Colombian supermarkets (D1, Ara, Éxito) and split
+the bill. Open sign-up, private trips, email invitations for collaborators.
+Stack: Nuxt 4, Drizzle, PostgreSQL, Tailwind 4, Vitest; deployed on Render +
+Neon. UI and domain are in Spanish. Run it locally with Docker (PostgreSQL +
+Mailpit) as described under "Arranque". MIT licensed.
+
+</details>
 
 Los planes, con decisiones y fases, están en [`PLAN.md`](./PLAN.md) (el sistema)
 y [`PLAN-MULTIUSUARIO.md`](./PLAN-MULTIUSUARIO.md) (cuentas y colaboración).
